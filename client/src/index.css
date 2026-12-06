@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* Palette taken from the Figma + logo. "deep" shades are for text/buttons so contrast stays >= 4.5:1. */
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-kd-green: #0fc34a;
+  --color-kd-green-deep: #07803f;
+  --color-kd-green-tint: #eaf8ef;
+  --color-kd-red: #ed2024;
+  --color-kd-red-deep: #c4161a;
+  --color-kd-ink: #1c1c1c;
+  --color-kd-mute: #6b6b6b;
+  --color-kd-line: #e8e8e8;
+}
+
+body { @apply bg-white text-kd-ink font-sans antialiased; }
+:focus-visible { outline: 3px solid var(--color-kd-green); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
