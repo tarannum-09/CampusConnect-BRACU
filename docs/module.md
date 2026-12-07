@@ -2,7 +2,7 @@
 
 **CSE471, Group 6.** Read `instruction.md` first. This file is shared by all four members and is updated **every session that changes something**.
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-08
 
 **Words:** a **Section** is one member's part of CampusConnect (Khabar Dabar, Study Section, Mates & Mobility, Business Section). **Module 1 / 2 / 3** are the feature stages from *Assignment 01: Functional Requirements*; every section has features in each Module.
 
@@ -24,7 +24,7 @@ Status words: `Not started`, `In progress`, `Built` (works locally), `Merged` (i
 |---|---|---|---|---|---|---|
 | Khabar Dabar | Tarannuma Talukder | `kd` | `khabar-dabar` | Built | Built | In progress |
 | Study Section | Talha Ali | `st` | `study` | (status) | (status) | (status) |
-| Mates & Mobility | Mehedi Hasan Jibon | `mm` | `mates-mobility` | (status) | (status) | (status) |
+| Mates & Mobility | Mehedi Hasan Jibon | `mm` | `mates-mobility` | Built | Built | Built |
 | Business Section | Shah Ma Saiyara Srija | `bz` | `business` | (status) | (status) | (status) |
 
 ## Shared (team-owned: change only by agreement)
@@ -293,45 +293,85 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 **Owner:** Mehedi Hasan Jibon  **Purpose:** transport, restaurant, roommate and housemate matching. Features below are copied from Assignment 01; mark `[-]` with a reason for anything you cut.
 
 ### Module 1: Mate Request Posting
-- [ ] 1. Post a mate request in one of four categories: Transport, Restaurant, Roommate, Housemate
-- [ ] 2. Record why, when, where, number of mates needed, requirements (gender preference, department, budget, habits) and who accompanies whom
-- [ ] 3. Poster edits, closes or deletes their own posts; closed or expired posts stop appearing in listings
+- [x] 1. Post a mate request in one of four categories: Transport, Restaurant, Roommate, Housemate
+- [x] 2. Record why, when, where, number of mates needed, requirements (gender preference, department, budget, habits) and who accompanies whom
+- [x] 3. Poster edits, closes or deletes their own posts; closed or expired posts stop appearing in listings
 
 ### Module 2: Browse, Filter & Map View
-- [ ] 1. Browse and filter by category, date, area, budget, seats or rooms left
-- [ ] 2. Google Maps for pickup, destination, restaurant or housing; posts on a map; distance from the user's chosen area
-- [ ] 3. Rule-based match score (profile vs requirements: time, area, budget, habits); plain formula, no AI
+- [x] 1. Browse and filter by category, date, area, budget, seats or rooms left
+- [x] 2. Google Maps for pickup, destination, restaurant or housing; posts on a map; distance from the user's chosen area
+- [x] 3. Rule-based match score (profile vs requirements: time, area, budget, habits); plain formula, no AI
 
 ### Module 3: Join Requests, Matching & Chat; Meetup Completion, Ratings & Safety Reports
-- [ ] Send a join request with a short message
-- [ ] Poster accepts or declines; accepted users join the match group; seat count updates
-- [ ] Private chat for matched users; contact details hidden until accepted
-- [ ] Poster marks the request Completed; matched users confirm participation
-- [ ] Participants rate each other (1-5 stars, comment); average rating on profiles
-- [ ] Report a post or user with a reason; admin reviews, removes posts or suspends accounts
-- [ ] In-app notifications (join requests, accepted/declined, meetup reminders)
+- [x] Send a join request with a short message
+- [x] Poster accepts or declines; accepted users join the match group; seat count updates
+- [x] Private chat for matched users; contact details hidden until accepted
+- [x] Poster marks the request Completed; matched users confirm participation
+- [x] Participants rate each other (1-5 stars, comment); average rating on profiles
+- [x] Report a post or user with a reason; admin reviews, removes posts or suspends accounts
+- [x] In-app notifications (join requests, accepted/declined, meetup reminders)
 
 ### Routes
 | Method | Path | What it does | Who |
 |---|---|---|---|
-| | `/api/mates-mobility/...` | | |
+| GET | `/api/mates-mobility/areas` | List Dhaka and BRACU area coordinates | logged-in user |
+| GET / PUT | `/api/mates-mobility/profile` | Get or save current user's matching profile and contact info | logged-in user |
+| GET | `/api/mates-mobility/profiles/:userId` | Public profile and average rating summary | logged-in user |
+| GET | `/api/mates-mobility/posts` | Browse/filter active posts or `scope=mine` / `scope=joined` with match score & distance | logged-in user |
+| POST | `/api/mates-mobility/posts` | Create a new mate request | logged-in user |
+| GET / PUT / DELETE | `/api/mates-mobility/posts/:id` | Read one post, edit own post, or delete own post | logged-in user / poster |
+| PATCH | `/api/mates-mobility/posts/:id/close` | Close own post so it leaves active listings | poster |
+| PATCH | `/api/mates-mobility/posts/:id/complete` | Mark meetup Completed | poster |
+| PATCH | `/api/mates-mobility/posts/:id/confirm-participation` | Confirm participation after completion | accepted mate |
+| GET / POST | `/api/mates-mobility/posts/:id/join-requests` | List incoming requests (poster) or send join request | poster / logged-in user |
+| GET | `/api/mates-mobility/join-requests/mine` | List join requests sent by current user | logged-in user |
+| PATCH | `/api/mates-mobility/join-requests/:id/respond` | Accept or decline a pending join request | poster |
+| GET / POST | `/api/mates-mobility/posts/:id/messages` | Private match group chat for poster + accepted mates | matched participants |
+| GET / POST | `/api/mates-mobility/posts/:id/ratings` | View or submit 1-5 star ratings after completion | matched participants |
+| GET / POST | `/api/mates-mobility/reports` | Submit a safety report (user) or list all reports (admin) | logged-in user / admin |
+| PATCH | `/api/mates-mobility/reports/:id/resolve` | Dismiss report, remove post, or suspend MM account | admin |
+| GET | `/api/mates-mobility/notifications` | List notifications + auto-generated meetup reminders | logged-in user |
+| PATCH | `/api/mates-mobility/notifications/:id/read` | Mark one notification read | logged-in user |
+| PATCH | `/api/mates-mobility/notifications/read-all` | Mark all notifications read | logged-in user |
 
 ### Data
-`mm_...` collections, `Mm...` models.
+- `mm_profiles` (`MmProfile`): student preferences, habits, contact details, `avgRating`, `ratingCount`
+- `mm_posts` (`MmPost`): mate requests across Transport/Restaurant/Roommate/Housemate with `acceptedUsers`
+- `mm_join_requests` (`MmJoinRequest`): join requests with status (`Pending`, `Accepted`, `Declined`)
+- `mm_messages` (`MmMessage`): private chat messages for matched participants
+- `mm_ratings` (`MmRating`): 1-5 star participant reviews linked to completed posts
+- `mm_reports` (`MmReport`): safety reports against posts or users
+- `mm_suspensions` (`MmSuspension`): section-level account suspensions managed by admins
+- `mm_notifications` (`MmNotification`): join request, match, chat, completion, moderation, and reminder alerts
 
 ### Pages (client) / Environment variables / Packages added
-(fill in)
+- **Pages:** `client/src/sections/mates-mobility/index.jsx` with tabs for Browse, Map View, Post Request (Create/Edit), My Matches, Alerts, Profile, and Admin Moderation (`PostDetailModal` and `PublicProfileModal` for details, join requests, contact reveal, private chat, completion, ratings, public reviews, and reporting).
+- **Environment variables:** `SEED_MM` (`false` by default in `backend/.env.example`; optional demo posts seed); client optional `VITE_GOOGLE_MAPS_API_KEY` (in `client/.env.example`, enables live Google Maps JS & Places Autocomplete with automatic fallback).
+- **Packages added:** None (uses existing `express`, `mongoose`, `react`, `tailwindcss`).
 
 ### Where to change
 | I want to change... | Files |
 |---|---|
-| | |
+| Categories, Dhaka area coordinates, or match score formula | `backend/sections/mates-mobility/config/constants.js` |
+| Mate post fields, validation, filters, edit/close/delete | `backend/sections/mates-mobility/models/post.model.js`, `controllers/post.controller.js`, `client/src/sections/mates-mobility/components/PostForm.jsx` |
+| Map pin layout, Google Maps JS/Places loader, or directions links | `client/src/sections/mates-mobility/components/MapBoard.jsx`, `client/src/sections/mates-mobility/googleMapsLoader.js`, `client/src/sections/mates-mobility/constants.js` |
+| Join requests, seat decrement, completion, confirmation | `backend/sections/mates-mobility/controllers/join.controller.js`, `models/join-request.model.js`, `client/src/sections/mates-mobility/components/PostDetailModal.jsx` |
+| Contact detail hiding and private match chat | `backend/sections/mates-mobility/controllers/helpers.js`, `controllers/chat.controller.js`, `models/message.model.js`, `client/src/sections/mates-mobility/components/MatchChatBox.jsx` |
+| Participant ratings, public reviews modal, and profile averages | `backend/sections/mates-mobility/controllers/rating.controller.js`, `models/rating.model.js`, `client/src/sections/mates-mobility/components/RatingAndReportBox.jsx`, `client/src/sections/mates-mobility/components/PublicProfileModal.jsx` |
+| Safety reports and admin moderation / suspension | `backend/sections/mates-mobility/controllers/report.controller.js`, `models/report.model.js`, `models/suspension.model.js`, `client/src/sections/mates-mobility/components/AdminModeration.jsx` |
+| In-app notifications and meetup reminders | `backend/sections/mates-mobility/controllers/notification.controller.js`, `models/notification.model.js`, `client/src/sections/mates-mobility/components/NotificationsPanel.jsx` |
+| User matching profile preferences | `backend/sections/mates-mobility/controllers/profile.controller.js`, `models/profile.model.js`, `client/src/sections/mates-mobility/components/ProfilePanel.jsx` |
+| Section mount points | `backend/sections/mates-mobility/index.js`, `backend/server.js`, `client/src/sections/mates-mobility/index.jsx`, `client/src/App.jsx` |
 
 ### Known issues and open decisions
-(fill in)
+- Map View uses preset BRACU/Dhaka coordinates + custom latitude/longitude inputs, an interactive board with Haversine distance (`km`), embedded Google Maps (`output=embed`), and direct Google Maps search/directions links so it works reliably without requiring a paid Google Maps JS API key.
+- Account suspension from safety reports is stored in `mm_suspensions` rather than modifying the shared `User` model, blocking suspended users from Mates & Mobility posting/joining without touching shared login code.
+- Admin moderation tab appears for users with `admin` or `campus_admin` role.
 
 ### Changelog (newest first)
 ```text
+2026-12-08 | Mehedi Hasan Jibon | Ranked browse posts by matchScore descending, added clickable PublicProfileModal, added optional VITE_GOOGLE_MAPS_API_KEY Places/Map loader with fallback, and added docs/mates-mobility overview & Postman collection
+2026-12-08 | Mehedi Hasan Jibon | Built complete Mates & Mobility Modules 1-3 (posts, filters, map & distance, match scoring, join requests, private chat, completion, ratings, safety moderation, notifications), mounted routes/UI, and verified against MongoDB Atlas
 ```
 
 <!-- ================= END SECTION: MATES & MOBILITY ================= -->

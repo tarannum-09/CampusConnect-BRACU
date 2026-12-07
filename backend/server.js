@@ -4,6 +4,8 @@ import connectDB from "./config/db.js";
 import { cors, notFound, errorHandler } from "./middleware/index.js";
 import khabarDabarRouter from "./sections/khabar-dabar/index.js";
 import { seedKdDemoMenu } from "./sections/khabar-dabar/models/seed.js";
+import matesMobilityRouter from "./sections/mates-mobility/index.js";
+import { seedMmDemoPosts } from "./sections/mates-mobility/models/seed.js";
 import authRoutes from "./routes/auth.routes.js";
 import { ensureCampusAdmin } from "./controllers/auth.controller.js";
 import { seedDemoUsers } from "./seeds/demo-users.seed.js";
@@ -17,6 +19,7 @@ app.use(express.json());
 app.get("/", (req, res) => res.send("CampusConnect Khabar Dabar API is running!"));
 app.use("/api", authRoutes);
 app.use("/api/khabar-dabar", khabarDabarRouter);
+app.use("/api/mates-mobility", matesMobilityRouter);
 
 app.use("/api", notFound);
 app.use(errorHandler);
@@ -33,6 +36,7 @@ try {
   await seedDemoUsers();
   await ensureCampusAdmin();
   if (process.env.SEED_KD === "true") await seedKdDemoMenu();
+  if (process.env.SEED_MM === "true") await seedMmDemoPosts();
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
   // ===== FEATURE: Start database and seed accounts - END =====
 } catch (error) {

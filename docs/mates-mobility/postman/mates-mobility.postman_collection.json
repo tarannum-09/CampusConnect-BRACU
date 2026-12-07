@@ -1,0 +1,196 @@
+{
+  "info": {
+    "name": "CampusConnect - Mates & Mobility (mm)",
+    "_postman_id": "mm-campusconnect-collection",
+    "description": "Postman collection for Mates & Mobility Modules 1, 2, and 3 (/api/mates-mobility).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:1798" },
+    { "key": "token", "value": "" },
+    { "key": "postId", "value": "" },
+    { "key": "joinRequestId", "value": "" },
+    { "key": "reportId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Auth - Demo Login (get token)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/demo-login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"demo1@g.bracu.ac.bd\",\n  \"password\": \"demo1@123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "1. Profile - Save Matching Profile",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/profile",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mehedi Hasan Jibon\",\n  \"gender\": \"Male\",\n  \"department\": \"CSE\",\n  \"preferredArea\": \"Uttara\",\n  \"maxBudget\": 300,\n  \"preferredTime\": \"08:30\",\n  \"habits\": { \"smoking\": \"Non-smoker\", \"sleepSchedule\": \"Early bird\", \"cleanliness\": \"Moderate\" },\n  \"contactPhone\": \"01700000000\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Posts - Create Mate Request",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/posts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category\": \"Transport\",\n  \"title\": \"Morning ride share Uttara to BRACU\",\n  \"purpose\": \"Split Uber fare to morning class\",\n  \"area\": \"Uttara\",\n  \"pickupPlace\": \"Sector 7\",\n  \"destinationPlace\": \"BRACU Merul Badda\",\n  \"eventDate\": \"2026-12-10\",\n  \"eventTime\": \"08:15\",\n  \"seatsNeeded\": 2,\n  \"genderPreference\": \"Any\",\n  \"department\": \"CSE\",\n  \"budget\": 200,\n  \"companionsNote\": \"Going solo\",\n  \"contactPhone\": \"01700000000\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Posts - Browse, Filter & Rank by Match Score",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/mates-mobility/posts?category=Transport&area=Uttara&maxBudget=300&minSeats=1&userArea=BRACU%20Merul%20Badda"
+      }
+    },
+    {
+      "name": "4. Posts - Edit Own Post",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/posts/{{postId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category\": \"Transport\",\n  \"title\": \"Updated morning ride share\",\n  \"purpose\": \"Split Uber fare to morning class\",\n  \"area\": \"Uttara\",\n  \"eventDate\": \"2026-12-10\",\n  \"eventTime\": \"08:30\",\n  \"seatsNeeded\": 2,\n  \"budget\": 180\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Join - Send Join Request",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/posts/{{postId}}/join-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"I am also heading from Sector 7 at 8:15 AM!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Join - Accept or Decline Request",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/join-requests/{{joinRequestId}}/respond",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"accept\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Chat - Send Private Message",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/posts/{{postId}}/messages",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Let us meet near Sector 7 footbridge.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Meetup - Mark Completed",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/mates-mobility/posts/{{postId}}/complete"
+      }
+    },
+    {
+      "name": "9. Meetup - Confirm Participation",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/mates-mobility/posts/{{postId}}/confirm-participation"
+      }
+    },
+    {
+      "name": "10. Rating - Rate Participant",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/posts/{{postId}}/ratings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rateeId\": \"USER_ID_HERE\",\n  \"stars\": 5,\n  \"comment\": \"Punctual and friendly\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11. Safety - Create Report",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/reports",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"targetType\": \"post\",\n  \"targetPostId\": \"{{postId}}\",\n  \"reason\": \"No-show or scam\",\n  \"details\": \"Did not show up at pickup\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12. Safety - Admin Resolve Report",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/mates-mobility/reports/{{reportId}}/resolve",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"remove_post\",\n  \"resolutionNote\": \"Confirmed violation\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13. Notifications - List In-App Alerts & Reminders",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/mates-mobility/notifications"
+      }
+    }
+  ]
+}
