@@ -1,0 +1,154 @@
+// This controller handles creating, browsing, reading, updating, and deleting Study topics.
+import { CATEGORIES, REQUEST_TYPES, STATUSES, URGENCIES } from "../config/constants.js";
+import { StAnswer } from "../models/answer.model.js";
+import { StApplication } from "../models/application.model.js";
+import { StProfile } from "../models/profile.model.js";
+import { StRating } from "../models/rating.model.js";
+import { StTopic } from "../models/topic.model.js";
+import { getOrCreateProfile, getProfileMap } from "../utils/profile.js";
+import { serializeTopic } from "../utils/serialize.js";
+
+const AUTHOR_FIELDS = "name tag";
+const EDITABLE_FIELDS = ["title", "description", "course", "category", "tags", "urgency", "attachments", "anonymous", "budget", "minTrust"];
+
+// Splits comma-separated text into a trimmed array.
+export function toList(value) {
+  return String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
+}
+
+// Validates createTopic fields and returns { error } or { data }.
+export function parseNewTopic(body = {}) {
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const description = typeof body.description === "string" ? body.description.trim() : "";
+  const course = typeof body.course === "string" ? body.course.trim().toUpperCase() : "";
+  const category = body.category || "Concept";
+  const urgency = body.urgency || "No rush";
+  const requestType = body.requestType === "Paid" ? "Paid" : "Unpaid";
+  const budget = Number(body.budget || 0);
+  const minTrust = Number(body.minTrust || 0);
+
+  if (!title || !description || !course) return { error: "Title, description and course are required" };
+  if (title.length > 120) return { error: "Title must be 120 characters or fewer" };
+  if (!CATEGORIES.includes(category)) return { error: `Category must be one of: ${CATEGORIES.join(", ")}` };
+  if (!URGENCIES.includes(urgency)) return { error: `Urgency must be one of: ${URGENCIES.join(", ")}` };
+  if (body.requestType && !REQUEST_TYPES.includes(body.requestType)) return { error: "Invalid request type" };
+  if (requestType === "Paid" && (!Number.isFinite(budget) || budget <= 0)) return { error: "A paid request needs a budget greater than 0" };
+  if (!Number.isFinite(minTrust) || minTrust < 0 || minTrust > 100) return { error: "Minimum trust must be between 0 and 100" };
+
+  return {
+    data: {
+      title,
+      description,
+      course,
+      category,
+      tags: Array.isArray(body.tags) ? body.tags : toList(body.tags),
+      urgency,
+      attachments: Array.isArray(body.attachments) ? body.attachments : [],
+      anonymous: Boolean(body.anonymous),
+      requestType,
+      budget: requestType === "Paid" ? budget : 0,
+      minTrust: requestType === "Paid" ? minTrust : 0,
+    },
+  };
+}
+
+// ===== FEATURE: Study topic CRUD and browsing - START =====
+// POST /api/study/topics - creates an unpaid or paid Study topic.
+export async function createTopic(req, res) {
+  const { error, data } = parseNewTopic(req.body);
+  if (error) return res.status(400).json({ message: error });
+
+  const viewerProfile = await getOrCreateProfile(req.user.id);
+  const topic = await StTopic.create({ ...data, author: req.user.id });
+  await topic.populate("author", AUTHOR_FIELDS);
+  const profileMap = new Map([[String(req.user.id), viewerProfile]]);
+  res.status(201).json({ message: "Topic posted", topic: serializeTopic(topic, req.user, profileMap, viewerProfile) });
+}
+
+// GET /api/study/topics - browses, searches, filters, and paginates Study topics.
+export async function getTopics(req, res) {
+  const { q, course, category, tag, type, status, sort = "newest" } = req.query;
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+
+  const filter = {};
+  if (q) filter.$text = { $search: String(q) };
+  if (course) filter.course = { $in: toList(course).map((c) => c.toUpperCase()) };
+  if (category) filter.category = { $in: toList(category) };
+  if (tag) filter.tags = { $in: toList(tag).map((t) => t.toLowerCase()) };
+  if (type && REQUEST_TYPES.includes(type)) filter.requestType = type;
+  if (status) {
+    const allowed = toList(status).filter((s) => STATUSES.includes(s));
+    if (allowed.length) filter.status = { $in: allowed };
+  }
+
+  const sorts = {
+    newest: { createdAt: -1 },
+    oldest: { createdAt: 1 },
+    most_answers: { answersCount: -1, createdAt: -1 },
+    relevance: q ? { score: { $meta: "textScore" } } : { createdAt: -1 },
+  };
+
+  const [total, topics, viewerProfile] = await Promise.all([
+    StTopic.countDocuments(filter),
+    StTopic.find(filter, q ? { score: { $meta: "textScore" } } : {})
+      .sort(sorts[sort] || sorts.newest)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate("author", AUTHOR_FIELDS)
+      .populate("claimedBy", AUTHOR_FIELDS),
+    getOrCreateProfile(req.user.id),
+  ]);
+
+  const profileMap = await getProfileMap(topics.flatMap((t) => [t.author, t.claimedBy]));
+  res.json({ total, page, pages: Math.ceil(total / limit), topics: topics.map((t) => serializeTopic(t, req.user, profileMap, viewerProfile)) });
+}
+
+// GET /api/study/topics/:id - returns one topic with author and helper details.
+export async function getTopicById(req, res) {
+  const [topic, viewerProfile] = await Promise.all([
+    StTopic.findById(req.params.id).populate("author", AUTHOR_FIELDS).populate("selectedHelpers", AUTHOR_FIELDS).populate("claimedBy", AUTHOR_FIELDS),
+    getOrCreateProfile(req.user.id),
+  ]);
+  if (!topic) return res.status(404).json({ message: "Topic not found" });
+  const profileMap = await getProfileMap([topic.author, topic.claimedBy, ...(topic.selectedHelpers || [])]);
+  res.json({ topic: serializeTopic(topic, req.user, profileMap, viewerProfile) });
+}
+
+// PUT /api/study/topics/:id - edits an open or in-progress topic owned by the requester.
+export async function updateTopic(req, res) {
+  const topic = await StTopic.findById(req.params.id);
+  if (!topic) return res.status(404).json({ message: "Topic not found" });
+  if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can edit this topic" });
+  if (["Resolved", "Closed"].includes(topic.status)) return res.status(400).json({ message: `A ${topic.status.toLowerCase()} topic cannot be edited` });
+
+  const updates = req.body || {};
+  EDITABLE_FIELDS.forEach((field) => {
+    if (updates[field] !== undefined) topic[field] = updates[field];
+  });
+  if (topic.requestType === "Paid" && !(Number(topic.budget) > 0)) return res.status(400).json({ message: "A paid request needs a budget greater than 0" });
+
+  await topic.save();
+  await topic.populate("author", AUTHOR_FIELDS);
+  const viewerProfile = await getOrCreateProfile(req.user.id);
+  const profileMap = await getProfileMap([topic.author]);
+  res.json({ message: "Topic updated", topic: serializeTopic(topic, req.user, profileMap, viewerProfile) });
+}
+
+// DELETE /api/study/topics/:id - deletes a non-resolved topic and its related Study records.
+export async function deleteTopic(req, res) {
+  const topic = await StTopic.findById(req.params.id);
+  if (!topic) return res.status(404).json({ message: "Topic not found" });
+  if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can delete this topic" });
+  if (topic.status === "Resolved") return res.status(400).json({ message: "Resolved topics stay in the library and cannot be deleted" });
+
+  await Promise.all([
+    StAnswer.deleteMany({ topic: topic._id }),
+    StApplication.deleteMany({ topic: topic._id }),
+    StRating.deleteMany({ topic: topic._id }),
+    StProfile.updateMany({ bookmarks: topic._id }, { $pull: { bookmarks: topic._id } }),
+  ]);
+  await topic.deleteOne();
+  res.json({ message: "Topic deleted", topicId: topic._id });
+}
+// ===== FEATURE: Study topic CRUD and browsing - END =====

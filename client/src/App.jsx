@@ -3,6 +3,7 @@ import AuthPage from "./shared/AuthPage";
 import Dashboard from "./shared/Dashboard";
 import CampusAdmin from "./shared/CampusAdmin";
 import KhabarDabar from "./sections/khabar-dabar/index";
+import StudySection from "./sections/study/index";
 import { getAuth } from "./shared/authApi";
 
 function SectionPlaceholder({ name }) {
@@ -22,7 +23,13 @@ export default function App() {
   if (path === "/login") return <AuthPage mode="login" />;
   if (path === "/register") return <AuthPage mode="register" />;
   if (path === "/campus-admin") return <CampusAdmin />;
-  if (path === "/study") return <SectionPlaceholder name="Study Section" />;
+  if (path.startsWith("/study")) {
+    if (!auth.token) {
+      window.location.replace("/login");
+      return null;
+    }
+    return <StudySection />;
+  }
   if (path === "/mates-mobility") return <SectionPlaceholder name="Mates & Mobility" />;
   if (path === "/business") return <SectionPlaceholder name="Business Section" />;
   if (path.startsWith("/khabar-dabar")) {
