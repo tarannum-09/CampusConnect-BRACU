@@ -53,4 +53,5 @@ export const authApi = {
   pendingAdmins: () => request("/auth/admins/pending"),
   approveAdmin: (id) => request(`/auth/admins/${id}/approve`, { method: "PATCH" }),
   rejectAdmin: (id) => request(`/auth/admins/${id}/reject`, { method: "PATCH" }),
+  
 };

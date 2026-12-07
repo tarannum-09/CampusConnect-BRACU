@@ -15,7 +15,9 @@ export function cors(req, res, next) {
 // Menu management accepts only an approved CampusConnect admin.
 // ===== FEATURE: Admin role checks - START =====
 export function requireAdmin(req, res, next) {
-  requireLogin(req, res, () => requireRole("admin")(req, res, next));
+  requireLogin(req, res, () =>
+     requireRole("campus_admin")(req, res, next)
+  );
 }
 // ===== FEATURE: Admin role checks - END =====
 
