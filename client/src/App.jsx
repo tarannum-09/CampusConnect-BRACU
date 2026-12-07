@@ -4,6 +4,7 @@ import Dashboard from "./shared/Dashboard";
 import CampusAdmin from "./shared/CampusAdmin";
 import KhabarDabar from "./sections/khabar-dabar/index";
 import { getAuth } from "./shared/authApi";
+import BusinessSection from "./sections/business/index.jsx";
 
 function SectionPlaceholder({ name }) {
   return (
@@ -24,7 +25,14 @@ export default function App() {
   if (path === "/campus-admin") return <CampusAdmin />;
   if (path === "/study") return <SectionPlaceholder name="Study Section" />;
   if (path === "/mates-mobility") return <SectionPlaceholder name="Mates & Mobility" />;
-  if (path === "/business") return <SectionPlaceholder name="Business Section" />;
+  if (path === "/business") {
+    if (!auth.token) {
+      window.location.replace("/login");
+      return null;
+    }
+    return <BusinessSection auth={auth} />;
+  }
+    
   if (path.startsWith("/khabar-dabar")) {
     if (!auth.token) {
       window.location.replace("/login");
