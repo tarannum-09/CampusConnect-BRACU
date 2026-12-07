@@ -267,7 +267,7 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 | GET | `/api/study/topics/similar` | Suggest resolved topics by keyword & tag overlap | logged-in user |
 | GET | `/api/study/topics/resolved` | Browse resolved library sorted by upvotes/recent | logged-in user |
 | GET | `/api/study/topics/bookmarks` | List user's bookmarked topics | logged-in user |
-| GET | `/api/study/topics/mine` | List topics posted by user | logged-in user |
+| GET | `/api/study/topics/mine` | List topics posted by or assigned to the user | logged-in user |
 | GET | `/api/study/topics/:id` | Get one topic (anonymous hidden except owner/moderator) | logged-in user |
 | PUT | `/api/study/topics/:id` | Edit open/in-progress topic | topic owner |
 | DELETE | `/api/study/topics/:id` | Delete non-resolved topic | topic owner |
@@ -319,6 +319,7 @@ Packages added: none.
 
 ### Changelog (newest first)
 ```text
+2026-12-08 | Talha | Included accepted-to-help topics in My topics and added Accepted to help badge on topic cards
 2026-12-08 | Talha | Updated Paid/Unpaid helper application and single-helper selection rules with inline poster applicant picker on TopicDetail
 2026-12-08 | Talha | Implemented Study Section Module 1 & Module 2 under backend/sections/study and client/src/sections/study (including curated resources, category filter, unpaid direct claim/answer, answer files/edit/delete/upvote, best answer, trust score, mutual rating, and isolated ST_SSLCOMMERZ_* config)
 ```

@@ -69,6 +69,9 @@ export default function TopicCard({ topic, onBookmark, onApply }) {
           {mine && active && (
             <a href={`#/topics/${topic._id}/applicants`} className={`${stBtnGhost} ${stBtnSm}`}>Applicants</a>
           )}
+          {!mine && selected && (
+            <span className={`${stChip} bg-emerald-50 py-1 text-emerald-700`}>Accepted to help</span>
+          )}
           {!mine && active && !hasAccepted && (
             <button type="button" onClick={() => onApply?.(topic)} className={`${stBtnGhost} ${stBtnSm}`}>I can help</button>
           )}

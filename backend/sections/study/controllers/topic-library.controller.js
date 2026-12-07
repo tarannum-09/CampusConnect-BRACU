@@ -74,10 +74,16 @@ export async function getBookmarks(req, res) {
   res.json({ total: saved.length, bookmarks: saved.map((t) => serializeTopic(t, req.user, profileMap, profile)) });
 }
 
-// GET /api/study/topics/mine - lists topics posted by the logged-in user.
+// Builds the MongoDB filter for topics posted by or assigned to userId.
+export function myTopicsFilter(userId, statusQuery) {
+  const filter = { $or: [{ author: userId }, { selectedHelpers: userId }] };
+  if (statusQuery) filter.status = { $in: toList(statusQuery) };
+  return filter;
+}
+
+// GET /api/study/topics/mine - lists topics posted by or assigned to the logged-in user.
 export async function getMyTopics(req, res) {
-  const filter = { author: req.user.id };
-  if (req.query.status) filter.status = { $in: toList(req.query.status) };
+  const filter = myTopicsFilter(req.user.id, req.query.status);
   const [topics, viewerProfile] = await Promise.all([
     StTopic.find(filter).sort({ createdAt: -1 }).populate("author", AUTHOR_FIELDS).populate("selectedHelpers", AUTHOR_FIELDS),
     getOrCreateProfile(req.user.id),

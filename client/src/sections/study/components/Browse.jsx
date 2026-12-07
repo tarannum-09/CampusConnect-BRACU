@@ -20,7 +20,7 @@ const SORTS = [
 const TAB_INFO = {
   all: { title: "Study Section", sub: "Ask, answer and get help across your courses." },
   bookmarks: { title: "Bookmarks", sub: "Topics you saved to come back to." },
-  mine: { title: "My topics", sub: "Topics you posted. Open one to review applicants and answers." },
+  mine: { title: "My topics", sub: "Topics you posted and topics where you were accepted to help." },
 };
 
 // Displays Study Section topics with search, filter sidebar, tabs, and pagination.

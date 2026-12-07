@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getStudyPaymentSettings, studyPaymentReturnUrl } from "../config/payment-settings.js";
 import { canUserAnswerTopic } from "../controllers/answer.controller.js";
+import { myTopicsFilter } from "../controllers/topic-library.controller.js";
 import { parseNewTopic } from "../controllers/topic.controller.js";
 import { StAnswer } from "../models/answer.model.js";
 import { StApplication } from "../models/application.model.js";
@@ -102,4 +103,10 @@ test("enforces single accepted helper rules on paid and unpaid topics", () => {
   const unpaidAccepted = { author: "u1", requestType: "Unpaid", status: "In progress", selectedHelpers: ["u2"] };
   assert.equal(canUserAnswerTopic(unpaidAccepted, "u2").ok, true);
   assert.equal(canUserAnswerTopic(unpaidAccepted, "u3").ok, false);
+});
+
+test("includes both posted and accepted-to-help topics in My topics filter", () => {
+  const filter = myTopicsFilter("u2", "Open,In progress");
+  assert.deepEqual(filter.$or, [{ author: "u2" }, { selectedHelpers: "u2" }]);
+  assert.deepEqual(filter.status, { $in: ["Open", "In progress"] });
 });
