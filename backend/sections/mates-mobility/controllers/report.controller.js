@@ -31,6 +31,10 @@ export async function createReport(req, res) {
     return res.status(400).json({ message: "Target user ID is required" });
   }
 
+  if (String(targetUserId) === String(req.user.id)) {
+    return res.status(400).json({ message: "You cannot report your own post or account" });
+  }
+
   const report = await MmReport.create({
     reporterId: req.user.id,
     reporterName: req.user.name || "Student",

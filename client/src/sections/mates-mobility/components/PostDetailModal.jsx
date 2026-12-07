@@ -57,7 +57,11 @@ export default function PostDetailModal({ postId, currentUserId, onClose, onOpen
               <div className="mb-2 flex flex-wrap gap-2">
                 <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${CATEGORY_STYLE[post.category]}`}>{post.category}</span>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLE[post.status]}`}>{post.status}</span>
-                <span className="rounded-full bg-kd-green-tint px-3 py-1 text-xs font-semibold text-kd-green-deep">{post.matchScore}% match</span>
+                {post.isPoster ? (
+                  <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-kd-ink">Your post</span>
+                ) : (
+                  <span className="rounded-full bg-kd-green-tint px-3 py-1 text-xs font-semibold text-kd-green-deep">{post.matchScore}% match</span>
+                )}
               </div>
             )}
             <h2 className="text-xl font-bold">{post ? post.title : "Loading post..."}</h2>
@@ -90,7 +94,7 @@ export default function PostDetailModal({ postId, currentUserId, onClose, onOpen
               >
                 Poster: {post.posterName} {post.posterRating?.ratingCount > 0 ? `(★ ${post.posterRating.avgRating})` : ""}
               </button>
-              {(post.matchReasons || []).map((r) => (
+              {!post.isPoster && (post.matchReasons || []).map((r) => (
                 <span key={r} className="rounded-full bg-kd-green-tint px-3 py-1 font-medium text-kd-green-deep">{r}</span>
               ))}
               <a href={googleMapsLink(post)} target="_blank" rel="noreferrer" className="rounded-full border border-kd-line px-3 py-1 font-semibold">Google Maps</a>
@@ -99,7 +103,9 @@ export default function PostDetailModal({ postId, currentUserId, onClose, onOpen
 
             {post.contactUnlocked ? (
               <div className="rounded-2xl border border-emerald-200 bg-kd-green-tint/40 p-4 text-xs">
-                <h4 className="font-bold text-kd-green-deep">Unlocked Contact Details (Matched Group Only)</h4>
+                <h4 className="font-bold text-kd-green-deep">
+                  {post.isPoster ? "Your Contact Details (hidden until you accept a mate)" : "Unlocked Contact Details (Matched Group Only)"}
+                </h4>
                 <p className="mt-1">Poster: {post.posterName} ({post.posterEmail || "—"}) · Phone: {post.contactPhone || "Not provided"}</p>
                 {post.contactNote && <p className="mt-1">Note: {post.contactNote}</p>}
               </div>

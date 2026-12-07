@@ -40,6 +40,8 @@ export default function RatingAndReportBox({ post, currentUserId, ratings, onRat
     setDetails("");
   }
 
+  if (!canRate && post.isPoster) return null;
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {canRate && (
@@ -61,18 +63,20 @@ export default function RatingAndReportBox({ post, currentUserId, ratings, onRat
         </form>
       )}
 
-      <form onSubmit={submitReport} className="space-y-3 rounded-2xl border border-red-200 bg-red-50/40 p-4">
-        <h4 className="text-sm font-bold text-kd-red-deep">Report Post or User</h4>
-        <select value={targetType} onChange={(e) => setTargetType(e.target.value)} className="min-h-9 w-full rounded-xl border border-kd-line bg-white px-3 text-xs">
-          <option value="post">Report this post</option>
-          <option value="user">Report poster ({post.posterName})</option>
-        </select>
-        <select value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-9 w-full rounded-xl border border-kd-line bg-white px-3 text-xs">
-          {REPORT_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
-        <input value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Optional details for moderators" className="min-h-9 w-full rounded-xl border border-kd-line bg-white px-3 text-xs" />
-        <button className="rounded-full bg-kd-red-deep px-4 py-1.5 text-xs font-semibold text-white">Send Safety Report</button>
-      </form>
+      {!post.isPoster && (
+        <form onSubmit={submitReport} className="space-y-3 rounded-2xl border border-red-200 bg-red-50/40 p-4">
+          <h4 className="text-sm font-bold text-kd-red-deep">Report Post or User</h4>
+          <select value={targetType} onChange={(e) => setTargetType(e.target.value)} className="min-h-9 w-full rounded-xl border border-kd-line bg-white px-3 text-xs">
+            <option value="post">Report this post</option>
+            <option value="user">Report poster ({post.posterName})</option>
+          </select>
+          <select value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-9 w-full rounded-xl border border-kd-line bg-white px-3 text-xs">
+            {REPORT_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <input value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Optional details for moderators" className="min-h-9 w-full rounded-xl border border-kd-line bg-white px-3 text-xs" />
+          <button className="rounded-full bg-kd-red-deep px-4 py-1.5 text-xs font-semibold text-white">Send Safety Report</button>
+        </form>
+      )}
     </div>
   );
 }

@@ -11,10 +11,16 @@ export default function PostCard({ post, onOpen, onOpenProfile, onEdit, onClose,
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${catStyle}`}>{post.category}</span>
           <div className="flex items-center gap-2">
-            {post.matchScore !== undefined && (
-              <span className="rounded-full bg-kd-green-tint px-3 py-1 text-xs font-semibold text-kd-green-deep">
-                {post.matchScore}% match
+            {post.isPoster ? (
+              <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-kd-ink">
+                Your post
               </span>
+            ) : (
+              post.matchScore !== undefined && (
+                <span className="rounded-full bg-kd-green-tint px-3 py-1 text-xs font-semibold text-kd-green-deep">
+                  {post.matchScore}% match
+                </span>
+              )
             )}
             <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle}`}>{post.status}</span>
           </div>
@@ -72,7 +78,7 @@ export default function PostCard({ post, onOpen, onOpenProfile, onEdit, onClose,
           onClick={() => onOpen(post)}
           className="min-h-9 flex-1 rounded-full bg-kd-green-deep px-4 py-1.5 text-xs font-semibold text-white"
         >
-          View & Match
+          {post.isPoster ? "Manage Post" : "View & Match"}
         </button>
         {post.isPoster && post.status !== "Completed" && (
           <button
