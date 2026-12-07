@@ -3,13 +3,18 @@ import { StProfile } from "../models/profile.model.js";
 import { computeTrust } from "./trust.js";
 
 // ===== FEATURE: Study Section profile lookup - START =====
-// Finds an existing StProfile for userId or creates a default profile.
+// Atomically finds or creates an StProfile for userId without parallel-request race errors.
 export async function getOrCreateProfile(userId) {
-  let profile = await StProfile.findOne({ user: userId });
-  if (!profile) {
-    profile = await StProfile.create({ user: userId });
+  try {
+    return await StProfile.findOneAndUpdate(
+      { user: userId },
+      { $setOnInsert: { user: userId } },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
+    );
+  } catch (err) {
+    if (err.code === 11000) return StProfile.findOne({ user: userId });
+    throw err;
   }
-  return profile;
 }
 
 // Loads a Map of userId -> StProfile for a list of users or IDs.
