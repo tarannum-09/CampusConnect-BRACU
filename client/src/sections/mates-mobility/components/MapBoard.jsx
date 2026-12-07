@@ -99,12 +99,37 @@ export default function MapBoard({ posts, areas, userArea, onChangeUserArea, onO
           )}
         </div>
         )}
+
+        {posts.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {posts.map((post) => (
+              <button
+                key={post._id}
+                type="button"
+                onClick={() => setSelectedId(post._id)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${selected?._id === post._id ? "border-kd-green-deep bg-kd-green-tint text-kd-green-deep" : "border-kd-line bg-neutral-50"}`}
+              >
+                {post.title} ({post.area}{post.distanceKm !== null && post.distanceKm !== undefined ? ` · ${post.distanceKm} km` : ""})
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="space-y-4 rounded-3xl border border-kd-line bg-white p-5">
-        <h3 className="text-lg font-bold">Selected Location</h3>
+        <h3 className="text-lg font-bold">{selected ? "Selected Location" : `Area Map: ${userArea}`}</h3>
         {!selected ? (
-          <p className="text-sm text-kd-mute">Click a pin on the map to preview Google Maps location and route details.</p>
+          <div className="space-y-3">
+            <p className="text-sm text-kd-mute">No active posts yet. Showing your selected area on Google Maps:</p>
+            {origin && (
+              <iframe
+                title={`Google Map for ${origin.name}`}
+                src={`https://maps.google.com/maps?q=${origin.lat},${origin.lng}&z=14&output=embed`}
+                className="h-56 w-full rounded-2xl border border-kd-line"
+                loading="lazy"
+              />
+            )}
+          </div>
         ) : (
           <div className="space-y-3">
             <span className={`inline-block rounded-full border px-3 py-1 text-xs font-semibold ${CATEGORY_STYLE[selected.category]}`}>

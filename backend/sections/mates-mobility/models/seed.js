@@ -7,8 +7,8 @@ export async function seedMmDemoPosts() {
   if (process.env.SEED_MM !== "true") return;
   if ((await MmPost.countDocuments()) > 0) return;
 
-  const futureDate = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-  const expiresAt = new Date(`${futureDate}T23:59:00`);
+  const futureDate = new Date(Date.now() + 2 * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+  const expiresAt = new Date(`${futureDate}T23:59:59+06:00`);
 
   await MmPost.insertMany([
     {

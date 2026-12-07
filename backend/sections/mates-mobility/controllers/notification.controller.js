@@ -6,8 +6,8 @@ import { isValidId } from "./helpers.js";
 // ===== FEATURE: MM in-app notifications and meetup reminders - START =====
 // This function creates today's/tomorrow's meetup reminder notifications if not already sent.
 async function ensureMeetupReminders(userId) {
-  const today = new Date().toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+  const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
 
   const upcoming = await MmPost.find({
     status: { $in: ["Open", "Full"] },

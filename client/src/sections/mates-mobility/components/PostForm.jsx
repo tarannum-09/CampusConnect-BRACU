@@ -7,7 +7,7 @@ const inputCls = "min-h-10 w-full rounded-xl border border-kd-line bg-white px-3
 
 export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
   const defaultArea = areas[0] || { name: "BRACU Merul Badda", lat: 23.7726, lng: 90.4253 };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA");
 
   const [form, setForm] = useState({
     category: initialPost?.category || "Transport",

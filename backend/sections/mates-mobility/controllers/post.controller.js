@@ -43,7 +43,7 @@ function parsePostInput(body = {}) {
   const areaCoords = findAreaCoords(area);
   const lat = Number.isFinite(Number(body.lat)) && body.lat !== "" ? Number(body.lat) : areaCoords?.lat ?? 23.7726;
   const lng = Number.isFinite(Number(body.lng)) && body.lng !== "" ? Number(body.lng) : areaCoords?.lng ?? 90.4253;
-  const expiresAt = body.expiresAt ? new Date(body.expiresAt) : new Date(`${eventDate}T23:59:59`);
+  const expiresAt = body.expiresAt ? new Date(body.expiresAt) : new Date(`${eventDate}T23:59:59+06:00`);
   if (Number.isNaN(expiresAt.getTime())) return { error: "Invalid expiry date" };
 
   return {
@@ -85,6 +85,9 @@ export async function createPost(req, res) {
 
   const { error, data } = parsePostInput(req.body);
   if (error) return res.status(400).json({ message: error });
+  if (data.expiresAt < new Date()) {
+    return res.status(400).json({ message: "Event date cannot be in the past" });
+  }
 
   const post = await MmPost.create({
     ...data,
@@ -194,6 +197,9 @@ export async function updatePost(req, res) {
 
   const { error, data } = parsePostInput(req.body);
   if (error) return res.status(400).json({ message: error });
+  if (data.expiresAt < new Date()) {
+    return res.status(400).json({ message: "Event date cannot be in the past" });
+  }
   if (data.seatsNeeded < post.acceptedUsers.length) {
     return res.status(400).json({ message: `Seats needed cannot be less than ${post.acceptedUsers.length} already accepted mates` });
   }
