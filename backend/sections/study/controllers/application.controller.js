@@ -1,16 +1,17 @@
-// This controller manages paid helper applications and selection, checking minimum trust score.
+// This controller manages helper applications and single-helper selection for Paid and Unpaid topics.
 import { StApplication } from "../models/application.model.js";
 import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile, getProfileMap } from "../utils/profile.js";
 import { computeTrust } from "../utils/trust.js";
 
 // ===== FEATURE: Study Section helper applications and selection - START =====
-// POST /api/study/topics/:id/apply - lets a helper apply on a topic, enforcing minTrust.
+// POST /api/study/topics/:id/apply - lets a helper apply on any open topic (checks minTrust on Paid).
 export async function applyToHelp(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   if (String(topic.author) === String(req.user.id)) return res.status(400).json({ message: "You cannot apply to help on your own topic" });
   if (!["Open", "In progress"].includes(topic.status)) return res.status(400).json({ message: `This topic is ${topic.status.toLowerCase()} and not taking helpers` });
+  if ((topic.selectedHelpers || []).length > 0) return res.status(409).json({ message: "A helper has already been chosen for this topic" });
 
   const profile = await getOrCreateProfile(req.user.id);
   if (topic.requestType === "Paid") {
@@ -64,20 +65,31 @@ export async function getApplicants(req, res) {
   res.json({ topic: { _id: topic._id, title: topic.title, course: topic.course, status: topic.status }, total: applicants.length, sortedBy: "trust rate", applicants });
 }
 
-// PATCH /api/study/topics/:id/applicants/:appId/select - selects an applicant so they can answer.
+// PATCH /api/study/topics/:id/applicants/:appId/select - accepts one helper and closes remaining applications.
 export async function selectApplicant(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can select a helper" });
   if (["Resolved", "Closed"].includes(topic.status)) return res.status(400).json({ message: `This topic is already ${topic.status.toLowerCase()}` });
+  if ((topic.selectedHelpers || []).length > 0) return res.status(409).json({ message: "Only one helper can be accepted for this topic" });
 
   const application = await StApplication.findOneAndUpdate({ _id: req.params.appId, topic: topic._id }, { status: "Selected" }, { returnDocument: "after" }).populate("helper", "name tag");
   if (!application) return res.status(404).json({ message: "Application not found for this topic" });
 
-  await StTopic.updateOne({ _id: topic._id }, { $addToSet: { selectedHelpers: application.helper._id } });
+  await StApplication.updateMany({ topic: topic._id, _id: { $ne: application._id } }, { status: "Declined" });
+  await StTopic.updateOne(
+    { _id: topic._id },
+    {
+      selectedHelpers: [application.helper._id],
+      claimedBy: application.helper._id,
+      claimedAt: new Date(),
+      ...(topic.status === "Open" ? { status: "In progress" } : {}),
+    }
+  );
+
   const trust = computeTrust(await getOrCreateProfile(application.helper._id));
   res.json({
-    message: `${application.helper.name} was selected and can now answer`,
+    message: `${application.helper.name} was accepted as the helper for this topic`,
     application: { applicationId: application._id, status: application.status, helper: { _id: application.helper._id, name: application.helper.name, trustScore: trust.score, trustLabel: trust.label } },
   });
 }

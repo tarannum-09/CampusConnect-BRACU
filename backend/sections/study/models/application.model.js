@@ -7,7 +7,7 @@ const applicationSchema = new mongoose.Schema(
     topic: { type: mongoose.Schema.Types.ObjectId, ref: "StTopic", required: true },
     helper: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     message: { type: String, required: true, trim: true, maxlength: 500 },
-    status: { type: String, enum: ["Pending", "Selected"], default: "Pending" },
+    status: { type: String, enum: ["Pending", "Selected", "Declined"], default: "Pending" },
   },
   { timestamps: true }
 );

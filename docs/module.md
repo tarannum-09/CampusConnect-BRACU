@@ -244,7 +244,7 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 - [ ] 5. Bookmark topics; open curated resources (notes, past questions) (built with admin resource management & `SEED_ST` seed; live E2E test pending)
 
 ### Module 2: Answers, Helper Claims, Best Answer & Trust Rating
-- [ ] 1. "I can help" claim on a topic (any eligible helper can claim & answer unpaid topics directly; paid topics use apply -> select -> claim/answer; live E2E test pending)
+- [ ] 1. "I can help" claim on a topic (helpers can apply on any Paid or Unpaid topic; poster views applicants and accepts one helper; in Paid only the accepted helper can answer; in Unpaid anyone can answer until one helper is accepted, after which only the accepted helper can answer)
 - [ ] 2. Post answers (text, code, files, links); upvote useful answers (built with edit/delete/upvote; live E2E test pending)
 - [ ] 3. Seeker marks one best answer: topic resolves; reputation points and badges (accepted answers only) (built; live E2E test pending)
 - [ ] 4. Trust score 0-100 with labels (New, Building, Trusted, Highly Trusted) and breakdown; mutual rating after a completed request, one per request (built; live E2E test pending)
@@ -306,19 +306,20 @@ Packages added: none.
 | Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseFilters.jsx` |
 | Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/ResolvedLibrary.jsx` |
 | Curated notes and past questions | `models/resource.model.js`, `controllers/resource.controller.js`, `routes/resource.routes.js`, `components/Resources.jsx` |
-| Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
+| Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `components/TopicApplicants.jsx`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
 | Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx` |
 | Study profile stats and bookmarks | `models/profile.model.js`, `utils/profile.js` |
 | Study API calls and section mounts | `client/src/sections/study/api.js`, `backend/sections/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx` |
 
 ### Known issues and open decisions
 - Per `docs/instruction.md`, `module 1/` was adapted into `backend/sections/study/` and `client/src/sections/study/` using existing shared auth, shared MongoDB, `St`/`st_` prefixes, one React component per file, and zero new npm packages.
-- Unpaid topics allow any eligible logged-in user (other than the poster) to claim ("I can help") and answer directly without waiting for poster selection; Paid topics require poster selection after checking `minTrust`.
+- Unpaid topics allow any non-owner to apply to help and allow everyone (except owner) to answer until the poster accepts one applicant, after which only the accepted helper can answer. Paid topics allow only one accepted applicant (checking `minTrust`) to answer.
 - Helper tag restriction on paid requests was removed per section owner decision; `minTrust` remains enforced.
 - Live E2E server/UI verification and `node --test` / `vite build` are pending Node.js availability on this machine.
 
 ### Changelog (newest first)
 ```text
+2026-12-08 | Talha | Updated Paid/Unpaid helper application and single-helper selection rules with inline poster applicant picker on TopicDetail
 2026-12-08 | Talha | Implemented Study Section Module 1 & Module 2 under backend/sections/study and client/src/sections/study (including curated resources, category filter, unpaid direct claim/answer, answer files/edit/delete/upvote, best answer, trust score, mutual rating, and isolated ST_SSLCOMMERZ_* config)
 ```
 

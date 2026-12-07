@@ -3,13 +3,15 @@ import { getStudyAuth } from "../api";
 import { isOwner, isSelectedHelper, shortName, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, timeAgo } from "../utils";
 import { Avatar, CourseChip, StatusPill, TypePill, UrgencyTag } from "./shared";
 
-// Displays a summary card for one topic with bookmark and helper actions.
-export default function TopicCard({ topic, onBookmark, onApply, onClaim }) {
+// Displays a summary card for one topic with bookmark, apply, and answer actions.
+export default function TopicCard({ topic, onBookmark, onApply }) {
   const { user } = getStudyAuth();
   const mine = isOwner(topic, user);
   const selected = isSelectedHelper(topic, user);
   const active = ["Open", "In progress"].includes(topic.status);
   const isPaid = topic.requestType === "Paid";
+  const hasAccepted = (topic.selectedHelpers || []).length > 0;
+  const canAnswer = !mine && active && (isPaid ? selected : !hasAccepted || selected);
   const authorName = topic.author?.name || "Anonymous";
   const helping = topic.claimedBy && topic.claimedBy.name;
 
@@ -64,20 +66,14 @@ export default function TopicCard({ topic, onBookmark, onApply, onClaim }) {
               <b className="text-kd-ink">{shortName(topic.claimedBy.name)}</b> is helping
             </span>
           )}
-          {mine && isPaid && active && (
+          {mine && active && (
             <a href={`#/topics/${topic._id}/applicants`} className={`${stBtnGhost} ${stBtnSm}`}>Applicants</a>
           )}
-          {!mine && !isPaid && active && !topic.claimedBy && (
-            <button type="button" onClick={() => onClaim?.(topic)} className={`${stBtnGhost} ${stBtnSm}`}>I can help</button>
-          )}
-          {!mine && !isPaid && active && (
-            <a href={`#/topics/${topic._id}`} className={`${stBtnPrimary} ${stBtnSm}`}>Answer</a>
-          )}
-          {!mine && isPaid && selected && active && (
-            <a href={`#/topics/${topic._id}`} className={`${stBtnPrimary} ${stBtnSm}`}>Answer</a>
-          )}
-          {!mine && isPaid && !selected && active && (
+          {!mine && active && !hasAccepted && (
             <button type="button" onClick={() => onApply?.(topic)} className={`${stBtnGhost} ${stBtnSm}`}>I can help</button>
+          )}
+          {canAnswer && (
+            <a href={`#/topics/${topic._id}`} className={`${stBtnPrimary} ${stBtnSm}`}>Answer</a>
           )}
         </div>
       </div>

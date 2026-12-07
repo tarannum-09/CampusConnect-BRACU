@@ -1,4 +1,4 @@
-// This screen shows one Study topic, helper claim/apply controls, answers, and mutual ratings.
+// This screen shows one Study topic, inline applicant selection, answers, and mutual ratings.
 import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
 import { courseName, isOwner, isSelectedHelper, stBtnGhost, stBtnPrimary, stCard, stChip, timeAgo } from "../utils";
@@ -8,8 +8,9 @@ import ApplyModal from "./ApplyModal";
 import HelperCard from "./HelperCard";
 import RatingPanel from "./RatingPanel";
 import { Avatar, Breadcrumb, CourseChip, Empty, ErrorBox, Notice, Spinner, StatusPill, TrustPill, TypePill, UrgencyTag } from "./shared";
+import TopicApplicants from "./TopicApplicants";
 
-// Renders the full Study topic thread, answers, and side details.
+// Renders the full Study topic thread, inline applicant picker, answers, and side details.
 export default function TopicDetail({ id }) {
   const { user } = getStudyAuth();
   const [topic, setTopic] = useState(null);
@@ -45,9 +46,9 @@ export default function TopicDetail({ id }) {
   const mine = isOwner(topic, user);
   const selected = isSelectedHelper(topic, user);
   const isPaid = topic.requestType === "Paid";
+  const hasAccepted = (topic.selectedHelpers || []).length > 0;
   const active = ["Open", "In progress"].includes(topic.status);
-  const canAnswer = !mine && topic.status !== "Closed" && (!isPaid || selected);
-  const canClaim = !mine && active && !topic.claimedBy && (!isPaid || selected);
+  const canAnswer = !mine && topic.status !== "Closed" && (isPaid ? selected : !hasAccepted || selected);
 
   // Toggles bookmark status for this topic.
   async function toggleBookmark() {
@@ -65,16 +66,6 @@ export default function TopicDetail({ id }) {
     try {
       await studyApi.deleteTopic(topic._id);
       window.location.hash = "#/?tab=mine";
-    } catch (err) {
-      setError(err);
-    }
-  }
-
-  // Claims the topic as currently being helped by the current user.
-  async function claimTopic() {
-    try {
-      const res = await studyApi.claimTopic(topic._id);
-      await loadAll(res.message);
     } catch (err) {
       setError(err);
     }
@@ -142,13 +133,19 @@ export default function TopicDetail({ id }) {
             )}
 
             <div className="mt-5 flex flex-wrap gap-2 border-t border-kd-line pt-4">
-              {mine && isPaid && active && <a href={`#/topics/${topic._id}/applicants`} className={stBtnPrimary}>Review applicants</a>}
+              {mine && active && <a href={`#/topics/${topic._id}/applicants`} className={stBtnPrimary}>Review applicants</a>}
               {mine && active && <a href={`#/topics/${topic._id}/edit`} className={stBtnGhost}>Edit</a>}
               {mine && topic.status !== "Resolved" && <button type="button" onClick={removeTopic} className={`${stBtnGhost} text-red-600`}>Delete</button>}
-              {!mine && isPaid && !selected && active && <button type="button" onClick={() => setApplyOpen(true)} className={stBtnPrimary}>I can help (Apply)</button>}
-              {canClaim && <button type="button" onClick={claimTopic} className={stBtnPrimary}>I can help (Claim)</button>}
+              {!mine && active && !hasAccepted && <button type="button" onClick={() => setApplyOpen(true)} className={stBtnPrimary}>I can help</button>}
+              {!mine && selected && <span className={`${stChip} bg-emerald-50 py-1.5 text-emerald-700`}>You were accepted as the helper</span>}
             </div>
           </article>
+
+          {mine && active && <TopicApplicants topicId={topic._id} hasAccepted={hasAccepted} onAccepted={loadAll} />}
+
+          {!mine && active && hasAccepted && !selected && (
+            <Notice>A helper has been accepted for this topic. Only the accepted helper can post answers now.</Notice>
+          )}
 
           {canAnswer && (
             <AnswerForm
@@ -166,7 +163,7 @@ export default function TopicDetail({ id }) {
             <h2 className="text-lg font-semibold">{answers.length} answer{answers.length === 1 ? "" : "s"}</h2>
             <div className="mt-3 space-y-3">
               {answers.length === 0 ? (
-                <Empty title="No answers yet">{isPaid && !mine ? "Apply and get selected to answer this paid topic." : "Be the first helper to answer."}</Empty>
+                <Empty title="No answers yet">{isPaid && !mine ? "Apply and get accepted to answer this paid topic." : "Be the first helper to answer."}</Empty>
               ) : (
                 answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isTopicOwner={mine} onChanged={loadAll} />)
               )}
@@ -181,8 +178,10 @@ export default function TopicDetail({ id }) {
             topic.selectedHelpers.map((helper) => <HelperCard key={helper._id} helper={helper} claimed={topic.claimedBy?._id === helper._id} />)
           ) : (
             <div className={`${stCard} p-5`}>
-              <h3 className="font-semibold">No helper claimed yet</h3>
-              <p className="mt-1.5 text-sm text-kd-mute">{isPaid ? "Apply to help; the poster selects helpers by trust rating." : "Click “I can help” to claim and answer this topic."}</p>
+              <h3 className="font-semibold">No helper accepted yet</h3>
+              <p className="mt-1.5 text-sm text-kd-mute">
+                {isPaid ? "Apply to help; the poster picks one helper." : "Anyone can answer right now, or apply so the poster can pick one helper."}
+              </p>
             </div>
           )}
 
@@ -203,7 +202,7 @@ export default function TopicDetail({ id }) {
         </aside>
       </div>
 
-      {applyOpen && <ApplyModal topic={topic} onClose={() => setApplyOpen(false)} onApplied={(msg) => { setApplyOpen(false); setNotice(`${msg}. The poster can now select you.`); }} />}
+      {applyOpen && <ApplyModal topic={topic} onClose={() => setApplyOpen(false)} onApplied={(msg) => { setApplyOpen(false); setNotice(`${msg}. The poster can now accept one helper.`); }} />}
     </div>
   );
 }

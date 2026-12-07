@@ -7,10 +7,20 @@ import { getOrCreateProfile, getProfileMap, publicUser } from "../utils/profile.
 
 const AUTHOR_FIELDS = "name tag";
 
-// Checks whether a user is allowed to claim or answer a topic.
-function canHelperAct(topic, userId) {
-  if (topic.requestType === "Unpaid") return String(topic.author) !== String(userId);
-  return topic.selectedHelpers.some((helperId) => String(helperId) === String(userId));
+// Checks whether a user is allowed to post an answer under Paid/Unpaid single-helper rules.
+export function canUserAnswerTopic(topic, userId) {
+  if (!topic || topic.status === "Closed") return { ok: false, status: 400, message: "This topic is closed" };
+  if (String(topic.author) === String(userId)) return { ok: false, status: 403, message: "You cannot answer your own topic" };
+
+  const helpers = topic.selectedHelpers || [];
+  const isAccepted = helpers.some((helperId) => String(helperId) === String(userId));
+  if (topic.requestType === "Paid") {
+    return isAccepted ? { ok: true } : { ok: false, status: 403, message: "Only the accepted helper can answer this paid topic" };
+  }
+  if (helpers.length > 0 && !isAccepted) {
+    return { ok: false, status: 403, message: "A helper has already been accepted for this topic; only they can answer" };
+  }
+  return { ok: true };
 }
 
 // Formats one answer with public author details and viewer upvote state.
@@ -36,18 +46,16 @@ async function awardBadges(userId) {
 }
 
 // ===== FEATURE: Study Section claims, answers, upvotes, and best answer - START =====
-// POST /api/study/topics/:id/claim - lets an eligible helper claim a topic to avoid duplicate work.
+// POST /api/study/topics/:id/claim - lets an accepted or eligible unpaid helper mark active help.
 export async function claimTopic(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
-  if (!canHelperAct(topic, req.user.id)) {
-    const msg = topic.requestType === "Unpaid" ? "You cannot claim your own topic" : "Only a selected helper can claim this paid topic";
-    return res.status(403).json({ message: msg });
-  }
+  const check = canUserAnswerTopic(topic, req.user.id);
+  if (!check.ok) return res.status(check.status).json({ message: check.message });
 
   const claimed = await StTopic.findOneAndUpdate(
     { _id: topic._id, claimedBy: null, status: { $in: ["Open", "In progress"] } },
-    { claimedBy: req.user.id, claimedAt: new Date(), status: "In progress", $addToSet: { selectedHelpers: req.user.id } },
+    { claimedBy: req.user.id, claimedAt: new Date(), status: "In progress" },
     { returnDocument: "after" }
   ).populate("claimedBy", AUTHOR_FIELDS);
 
@@ -68,13 +76,8 @@ export async function claimTopic(req, res) {
 export async function postAnswer(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
-  if (topic.status === "Closed") return res.status(400).json({ message: "This topic is closed" });
-  if (topic.requestType === "Paid" && !canHelperAct(topic, req.user.id)) {
-    return res.status(403).json({ message: "You can only answer paid topics where you were selected" });
-  }
-  if (topic.requestType === "Unpaid" && String(topic.author) === String(req.user.id)) {
-    return res.status(403).json({ message: "You cannot answer your own topic" });
-  }
+  const check = canUserAnswerTopic(topic, req.user.id);
+  if (!check.ok) return res.status(check.status).json({ message: check.message });
 
   const { body, code = "", files = [], links = [] } = req.body || {};
   if (!body || typeof body !== "string" || !body.trim()) return res.status(400).json({ message: "Answer text is required" });

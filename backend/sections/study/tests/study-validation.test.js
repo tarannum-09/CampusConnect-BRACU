@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getStudyPaymentSettings, studyPaymentReturnUrl } from "../config/payment-settings.js";
+import { canUserAnswerTopic } from "../controllers/answer.controller.js";
 import { parseNewTopic } from "../controllers/topic.controller.js";
 import { StAnswer } from "../models/answer.model.js";
 import { StApplication } from "../models/application.model.js";
@@ -84,4 +85,21 @@ test("uses dedicated ST_SSLCOMMERZ_* and ST_PUBLIC_API_URL settings", () => {
   process.env.ST_SSLCOMMERZ_STORE_PASSWORD = prev.pass;
   process.env.ST_PUBLIC_API_URL = prev.api;
   process.env.CLIENT_ORIGIN = prev.client;
+});
+
+test("enforces single accepted helper rules on paid and unpaid topics", () => {
+  const paidOpen = { author: "u1", requestType: "Paid", status: "Open", selectedHelpers: [] };
+  assert.equal(canUserAnswerTopic(paidOpen, "u2").ok, false);
+
+  const paidAccepted = { author: "u1", requestType: "Paid", status: "In progress", selectedHelpers: ["u2"] };
+  assert.equal(canUserAnswerTopic(paidAccepted, "u2").ok, true);
+  assert.equal(canUserAnswerTopic(paidAccepted, "u3").ok, false);
+
+  const unpaidOpen = { author: "u1", requestType: "Unpaid", status: "Open", selectedHelpers: [] };
+  assert.equal(canUserAnswerTopic(unpaidOpen, "u2").ok, true);
+  assert.equal(canUserAnswerTopic(unpaidOpen, "u3").ok, true);
+
+  const unpaidAccepted = { author: "u1", requestType: "Unpaid", status: "In progress", selectedHelpers: ["u2"] };
+  assert.equal(canUserAnswerTopic(unpaidAccepted, "u2").ok, true);
+  assert.equal(canUserAnswerTopic(unpaidAccepted, "u3").ok, false);
 });

@@ -1,4 +1,4 @@
-// This screen lets a paid-topic poster compare applicants by trust score and select helpers.
+// This screen lets a topic poster compare applicants by trust score and accept one helper.
 import { useEffect, useState } from "react";
 import { studyApi } from "../api";
 import { courseName, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, timeAgo } from "../utils";
@@ -13,20 +13,27 @@ export default function Applicants({ id }) {
   const [busyId, setBusyId] = useState(null);
   const [profiles, setProfiles] = useState({});
 
-  useEffect(() => {
-    Promise.all([studyApi.topic(id), studyApi.applicants(id)])
-      .then(([t, a]) => { setTopic(t.topic); setData(a); })
-      .catch(setError);
-  }, [id]);
+  // Loads topic metadata and applicants sorted by trust score.
+  async function load() {
+    try {
+      const [t, a] = await Promise.all([studyApi.topic(id), studyApi.applicants(id)]);
+      setTopic(t.topic);
+      setData(a);
+    } catch (err) {
+      setError(err);
+    }
+  }
 
-  // Selects an applicant so they can claim and answer this topic.
+  useEffect(() => { load(); }, [id]);
+
+  // Accepts one applicant as the sole helper for this topic.
   async function selectHelper(app) {
     setBusyId(app.applicationId);
     setError(null);
     try {
       const res = await studyApi.selectApplicant(id, app.applicationId);
-      setData((prev) => ({ ...prev, applicants: prev.applicants.map((item) => (item.applicationId === app.applicationId ? { ...item, status: "Selected" } : item)) }));
       setNotice(res.message);
+      await load();
     } catch (err) {
       setError(err);
     } finally {
@@ -48,12 +55,13 @@ export default function Applicants({ id }) {
   if (error && !data) return <ErrorBox error={error} />;
   if (!data || !topic) return <Spinner />;
   const closed = ["Resolved", "Closed"].includes(topic.status);
+  const hasAccepted = (topic.selectedHelpers || []).length > 0;
 
   return (
     <div>
       <Breadcrumb items={[{ label: "Study", to: "#/" }, { label: "My topics", to: "#/?tab=mine" }, { label: "Applicants" }]} />
       <h1 className="text-3xl font-bold tracking-tight">People who can help</h1>
-      <p className="mt-1 text-sm text-kd-mute">Compare applicants by trust score and select who can answer.</p>
+      <p className="mt-1 text-sm text-kd-mute">Compare applicants by trust score and accept one helper.</p>
       {notice && <Notice className="mt-4">{notice}. <a href={`#/topics/${id}`} className="font-semibold underline">Open topic</a></Notice>}
       <ErrorBox error={error} className="mt-4" />
 
@@ -68,7 +76,6 @@ export default function Applicants({ id }) {
           ) : (
             <ul className="divide-y divide-kd-line">
               {data.applicants.map((app) => {
-                const isSelected = app.status === "Selected";
                 const profile = profiles[app.helper._id];
                 return (
                   <li key={app.applicationId} className="py-5">
@@ -88,10 +95,12 @@ export default function Applicants({ id }) {
                         </div>
                         <div className="mt-2.5 grid grid-cols-2 gap-2">
                           <button type="button" onClick={() => toggleProfile(app.helper._id)} className={`${stBtnGhost} ${stBtnSm}`}>{profile ? "Hide" : "Breakdown"}</button>
-                          {isSelected ? (
-                            <span className={`${stBtnSm} inline-flex items-center justify-center rounded-lg bg-emerald-50 font-semibold text-emerald-700`}>✓ Selected</span>
-                          ) : (
-                            <button type="button" onClick={() => selectHelper(app)} disabled={closed || busyId === app.applicationId} className={`${stBtnPrimary} ${stBtnSm}`}>Select</button>
+                          {app.status === "Selected" && <span className={`${stBtnSm} inline-flex items-center justify-center rounded-lg bg-emerald-50 font-semibold text-emerald-700`}>✓ Accepted</span>}
+                          {app.status === "Declined" && <span className={`${stBtnSm} inline-flex items-center justify-center rounded-lg bg-gray-100 font-semibold text-gray-600`}>Closed</span>}
+                          {app.status === "Pending" && (
+                            <button type="button" onClick={() => selectHelper(app)} disabled={closed || hasAccepted || busyId === app.applicationId} className={`${stBtnPrimary} ${stBtnSm}`}>
+                              {busyId === app.applicationId ? "Accepting…" : "Accept"}
+                            </button>
                           )}
                         </div>
                       </div>
@@ -115,6 +124,9 @@ export default function Applicants({ id }) {
           <p className="mt-3 font-semibold">{topic.title}</p>
           <p className="mt-1 text-sm text-kd-mute">{topic.course}{courseName(topic.course) && ` · ${courseName(topic.course)}`}</p>
           <a href={`#/topics/${id}`} className="mt-3 inline-block text-sm font-medium text-indigo-600">Open topic</a>
+          <div className="mt-5 rounded-xl bg-indigo-50 p-4 text-sm text-indigo-800">
+            Only one helper can be accepted per topic. Once accepted, only that helper can answer.
+          </div>
         </aside>
       </div>
     </div>

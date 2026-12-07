@@ -1,10 +1,10 @@
-// This modal lets a helper apply to help on a paid Study Section topic.
+// This modal lets a helper apply to help on any Paid or Unpaid Study Section topic.
 import { useState } from "react";
 import { studyApi } from "../api";
 import { stBtnGhost, stBtnPrimary, stInput } from "../utils";
 import { ErrorBox, TypePill } from "./shared";
 
-// Renders a modal for sending a paid-topic helper application.
+// Renders a modal for sending a helper application to the topic poster.
 export default function ApplyModal({ topic, onClose, onApplied }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export default function ApplyModal({ topic, onClose, onApplied }) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold">Offer to help</h2>
-            <p className="mt-0.5 text-sm text-kd-mute">The poster compares applicants by trust score and selects who can answer.</p>
+            <p className="mt-0.5 text-sm text-kd-mute">The poster compares applicants and accepts one helper.</p>
           </div>
           <button type="button" onClick={onClose} className="text-sm font-semibold text-kd-mute hover:text-kd-ink" aria-label="Close">✕</button>
         </div>
