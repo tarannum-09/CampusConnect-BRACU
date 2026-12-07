@@ -303,10 +303,10 @@ Packages added: none.
 |---|---|
 | Courses, categories, urgencies, statuses, trust labels | `backend/sections/study/config/constants.js`, `client/src/sections/study/utils.js` |
 | Dedicated Study SSLCOMMERZ settings | `backend/sections/study/config/payment-settings.js` |
-| Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseFilters.jsx` |
+| Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseFilters.jsx`, `components/TopicPreviewCard.jsx`, `components/TopicSidebar.jsx` |
 | Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/ResolvedLibrary.jsx` |
 | Curated notes and past questions | `models/resource.model.js`, `controllers/resource.controller.js`, `routes/resource.routes.js`, `components/Resources.jsx` |
-| Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `components/TopicApplicants.jsx`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
+| Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `controllers/answer-actions.controller.js`, `components/TopicApplicants.jsx`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
 | Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx` |
 | Study profile stats and bookmarks | `models/profile.model.js`, `utils/profile.js` |
 | Study API calls and section mounts | `client/src/sections/study/api.js`, `backend/sections/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx` |
@@ -319,6 +319,7 @@ Packages added: none.
 
 ### Changelog (newest first)
 ```text
+2026-12-08 | Talha | Split Study controllers/components to <=150 lines, removed nested ternaries, and added docs/study/README.md per docs/instruction.md
 2026-12-08 | Talha | Included accepted-to-help topics in My topics and added Accepted to help badge on topic cards
 2026-12-08 | Talha | Updated Paid/Unpaid helper application and single-helper selection rules with inline poster applicant picker on TopicDetail
 2026-12-08 | Talha | Implemented Study Section Module 1 & Module 2 under backend/sections/study and client/src/sections/study (including curated resources, category filter, unpaid direct claim/answer, answer files/edit/delete/upvote, best answer, trust score, mutual rating, and isolated ST_SSLCOMMERZ_* config)

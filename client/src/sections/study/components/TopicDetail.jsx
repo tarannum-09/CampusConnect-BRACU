@@ -1,16 +1,23 @@
 // This screen shows one Study topic, inline applicant selection, answers, and mutual ratings.
 import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
-import { courseName, isOwner, isSelectedHelper, stBtnGhost, stBtnPrimary, stCard, stChip, timeAgo } from "../utils";
+import { isOwner, isSelectedHelper, stBtnGhost, stBtnPrimary, stCard, stChip, timeAgo } from "../utils";
 import AnswerForm from "./AnswerForm";
 import AnswerItem from "./AnswerItem";
 import ApplyModal from "./ApplyModal";
-import HelperCard from "./HelperCard";
 import RatingPanel from "./RatingPanel";
 import { Avatar, Breadcrumb, CourseChip, Empty, ErrorBox, Notice, Spinner, StatusPill, TrustPill, TypePill, UrgencyTag } from "./shared";
 import TopicApplicants from "./TopicApplicants";
+import TopicSidebar from "./TopicSidebar";
 
-// Renders the full Study topic thread, inline applicant picker, answers, and side details.
+// Checks whether the current viewer can post an answer under Paid/Unpaid rules.
+function checkCanAnswer(topic, mine, selected, hasAccepted) {
+  if (mine || topic.status === "Closed") return false;
+  if (topic.requestType === "Paid") return selected;
+  return !hasAccepted || selected;
+}
+
+// Renders the full Study topic thread, inline applicant picker, answers, and sidebar.
 export default function TopicDetail({ id }) {
   const { user } = getStudyAuth();
   const [topic, setTopic] = useState(null);
@@ -24,11 +31,7 @@ export default function TopicDetail({ id }) {
   async function loadAll(msg) {
     if (msg) setNotice(msg);
     try {
-      const [tRes, aRes, rRes] = await Promise.all([
-        studyApi.topic(id),
-        studyApi.answers(id),
-        studyApi.topicRatings(id).catch(() => null),
-      ]);
+      const [tRes, aRes, rRes] = await Promise.all([studyApi.topic(id), studyApi.answers(id), studyApi.topicRatings(id).catch(() => null)]);
       setTopic(tRes.topic);
       setAnswers(aRes.answers);
       setRatingsInfo(rRes);
@@ -39,7 +42,6 @@ export default function TopicDetail({ id }) {
   }
 
   useEffect(() => { loadAll(); }, [id]);
-
   if (error && !topic) return <ErrorBox error={error} />;
   if (!topic) return <Spinner />;
 
@@ -48,16 +50,14 @@ export default function TopicDetail({ id }) {
   const isPaid = topic.requestType === "Paid";
   const hasAccepted = (topic.selectedHelpers || []).length > 0;
   const active = ["Open", "In progress"].includes(topic.status);
-  const canAnswer = !mine && topic.status !== "Closed" && (isPaid ? selected : !hasAccepted || selected);
+  const canAnswer = checkCanAnswer(topic, mine, selected, hasAccepted);
 
   // Toggles bookmark status for this topic.
   async function toggleBookmark() {
     try {
       const res = await studyApi.toggleBookmark(topic._id);
       setTopic((prev) => ({ ...prev, isBookmarked: res.bookmarked }));
-    } catch (err) {
-      setError(err);
-    }
+    } catch (err) { setError(err); }
   }
 
   // Deletes a non-resolved topic owned by the current user.
@@ -66,9 +66,7 @@ export default function TopicDetail({ id }) {
     try {
       await studyApi.deleteTopic(topic._id);
       window.location.hash = "#/?tab=mine";
-    } catch (err) {
-      setError(err);
-    }
+    } catch (err) { setError(err); }
   }
 
   return (
@@ -82,56 +80,30 @@ export default function TopicDetail({ id }) {
           <article className={`${stCard} p-5 sm:p-6`}>
             <div className="flex items-start gap-2">
               <div className="flex flex-wrap gap-1.5">
-                <CourseChip code={topic.course} />
-                <TypePill type={topic.requestType} budget={topic.budget} />
-                <StatusPill status={topic.status} />
+                <CourseChip code={topic.course} /><TypePill type={topic.requestType} budget={topic.budget} /><StatusPill status={topic.status} />
                 <span className={`${stChip} bg-neutral-100 text-kd-mute`}>{topic.category}</span>
               </div>
               <button type="button" onClick={toggleBookmark} className={`ml-auto text-sm font-semibold ${topic.isBookmarked ? "text-indigo-600" : "text-gray-400 hover:text-kd-ink"}`}>
                 {topic.isBookmarked ? "★ Saved" : "☆ Save"}
               </button>
             </div>
-
             <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight">{topic.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-              <span className="flex items-center gap-2">
-                <Avatar name={topic.author?.name} />
-                <span className="font-medium">{topic.author?.name || "Anonymous"}</span>
-                {topic.author?.trustScore !== undefined && <TrustPill score={topic.author.trustScore} label={topic.author.trustLabel} />}
-              </span>
-              <span className="text-xs text-kd-mute">{timeAgo(topic.createdAt)}</span>
-              <UrgencyTag urgency={topic.urgency} />
+              <span className="flex items-center gap-2"><Avatar name={topic.author?.name} /><span className="font-medium">{topic.author?.name || "Anonymous"}</span>{topic.author?.trustScore !== undefined && <TrustPill score={topic.author.trustScore} label={topic.author.trustLabel} />}</span>
+              <span className="text-xs text-kd-mute">{timeAgo(topic.createdAt)}</span><UrgencyTag urgency={topic.urgency} />
             </div>
             {topic.anonymous && <p className="mt-2 text-xs text-kd-mute">{topic.author?.visibility || "Posted anonymously"}</p>}
             <p className="mt-5 whitespace-pre-wrap text-[15px] leading-relaxed text-gray-800">{topic.description}</p>
-
-            {topic.tags?.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {topic.tags.map((t) => <a key={t} href={`#/?tag=${encodeURIComponent(t)}`} className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-kd-mute hover:text-kd-ink">#{t}</a>)}
-              </div>
-            )}
-
+            {topic.tags?.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{topic.tags.map((t) => <a key={t} href={`#/?tag=${encodeURIComponent(t)}`} className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-kd-mute hover:text-kd-ink">#{t}</a>)}</div>}
             {topic.attachments?.length > 0 && (
               <div className="mt-5 border-t border-kd-line pt-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-kd-mute">Attachments</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {topic.attachments.map((att, idx) => (
-                    <a key={idx} href={att.url} target="_blank" rel="noreferrer" className="rounded-xl border border-kd-line p-3 hover:border-indigo-500">
-                      <span className="block truncate text-sm font-medium">{att.name}</span>
-                      <span className="block truncate text-xs text-kd-mute">{att.url}</span>
-                    </a>
-                  ))}
+                  {topic.attachments.map((att, idx) => <a key={idx} href={att.url} target="_blank" rel="noreferrer" className="rounded-xl border border-kd-line p-3 hover:border-indigo-500"><span className="block truncate text-sm font-medium">{att.name}</span><span className="block truncate text-xs text-kd-mute">{att.url}</span></a>)}
                 </div>
               </div>
             )}
-
-            {isPaid && (
-              <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3.5 text-sm">
-                <span>Budget <b>৳{Number(topic.budget).toLocaleString()}</b></span>
-                <span>Min. trust <b>{topic.minTrust ? `${topic.minTrust}+` : "Any"}</b></span>
-              </div>
-            )}
-
+            {isPaid && <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3.5 text-sm"><span>Budget <b>৳{Number(topic.budget).toLocaleString()}</b></span><span>Min. trust <b>{topic.minTrust ? `${topic.minTrust}+` : "Any"}</b></span></div>}
             <div className="mt-5 flex flex-wrap gap-2 border-t border-kd-line pt-4">
               {mine && active && <a href={`#/topics/${topic._id}/applicants`} className={stBtnPrimary}>Review applicants</a>}
               {mine && active && <a href={`#/topics/${topic._id}/edit`} className={stBtnGhost}>Edit</a>}
@@ -142,64 +114,20 @@ export default function TopicDetail({ id }) {
           </article>
 
           {mine && <TopicApplicants topicId={topic._id} hasAccepted={hasAccepted || !active} onAccepted={loadAll} />}
-
-          {!mine && active && hasAccepted && !selected && (
-            <Notice>A helper has been accepted for this topic. Only the accepted helper can post answers now.</Notice>
-          )}
-
-          {canAnswer && (
-            <AnswerForm
-              topicId={topic._id}
-              resolved={topic.status === "Resolved"}
-              onPosted={(answer, msg) => {
-                setAnswers((list) => [...list, answer]);
-                setTopic((t) => ({ ...t, answersCount: (t.answersCount || 0) + 1, status: t.status === "Open" ? "In progress" : t.status }));
-                setNotice(msg);
-              }}
-            />
-          )}
+          {!mine && active && hasAccepted && !selected && <Notice>A helper has been accepted for this topic. Only the accepted helper can post answers now.</Notice>}
+          {canAnswer && <AnswerForm topicId={topic._id} resolved={topic.status === "Resolved"} onPosted={(answer, msg) => { setAnswers((list) => [...list, answer]); setTopic((t) => ({ ...t, answersCount: (t.answersCount || 0) + 1, status: t.status === "Open" ? "In progress" : t.status })); setNotice(msg); }} />}
 
           <section>
             <h2 className="text-lg font-semibold">{answers.length} answer{answers.length === 1 ? "" : "s"}</h2>
             <div className="mt-3 space-y-3">
-              {answers.length === 0 ? (
-                <Empty title="No answers yet">{isPaid && !mine ? "Apply and get accepted to answer this paid topic." : "Be the first helper to answer."}</Empty>
-              ) : (
-                answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isTopicOwner={mine} onChanged={loadAll} />)
-              )}
+              {answers.length === 0 ? <Empty title="No answers yet">{isPaid && !mine ? "Apply and get accepted to answer this paid topic." : "Be the first helper to answer."}</Empty> : answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isTopicOwner={mine} onChanged={loadAll} />)}
             </div>
           </section>
 
           {topic.status === "Resolved" && <RatingPanel topicId={topic._id} ratingsInfo={ratingsInfo} onRated={() => loadAll()} />}
         </div>
 
-        <aside className="space-y-4">
-          {topic.selectedHelpers?.length > 0 ? (
-            topic.selectedHelpers.map((helper) => <HelperCard key={helper._id} helper={helper} claimed={topic.claimedBy?._id === helper._id} />)
-          ) : (
-            <div className={`${stCard} p-5`}>
-              <h3 className="font-semibold">No helper accepted yet</h3>
-              <p className="mt-1.5 text-sm text-kd-mute">
-                {isPaid ? "Apply to help; the poster picks one helper." : "Anyone can answer right now, or apply so the poster can pick one helper."}
-              </p>
-            </div>
-          )}
-
-          <div className={`${stCard} p-5 text-sm`}>
-            <h3 className="font-semibold">About this topic</h3>
-            <dl className="mt-3 space-y-2">
-              {[
-                ["Course", `${topic.course}${courseName(topic.course) ? ` · ${courseName(topic.course)}` : ""}`],
-                ["Category", topic.category],
-                ["Urgency", topic.urgency],
-                ["Answers", topic.answersCount || 0],
-                ["Bookmarked by", topic.bookmarksCount || 0],
-              ].map(([key, val]) => (
-                <div key={key} className="flex justify-between gap-4"><dt className="text-kd-mute">{key}</dt><dd className="text-right font-medium">{val}</dd></div>
-              ))}
-            </dl>
-          </div>
-        </aside>
+        <TopicSidebar topic={topic} />
       </div>
 
       {applyOpen && <ApplyModal topic={topic} onClose={() => setApplyOpen(false)} onApplied={(msg) => { setApplyOpen(false); setNotice(`${msg}. The poster can now accept one helper.`); }} />}

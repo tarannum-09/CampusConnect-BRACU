@@ -1,7 +1,5 @@
-// This controller handles helper claims, posting/editing/deleting/upvoting answers, and marking best answer.
-import { BEST_ANSWER_POINTS } from "../config/constants.js";
+// This controller handles helper claims and posting, listing, editing, and deleting answers.
 import { StAnswer } from "../models/answer.model.js";
-import { StProfile } from "../models/profile.model.js";
 import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile, getProfileMap, publicUser } from "../utils/profile.js";
 
@@ -32,20 +30,7 @@ function serializeAnswer(answer, viewerId, profileMap) {
   return data;
 }
 
-// Awards milestone Study badges based on StProfile counts.
-async function awardBadges(userId) {
-  const profile = await getOrCreateProfile(userId);
-  const earned = [];
-  if (profile.stats.acceptedAnswers >= 1) earned.push("First accepted");
-  if (profile.stats.acceptedAnswers >= 10) earned.push("10 accepted");
-  if (profile.reputation >= 100) earned.push("Rising star");
-  if (profile.stats.completedRequests >= 50) earned.push("50 helped");
-  const fresh = earned.filter((badge) => !profile.badges.includes(badge));
-  if (fresh.length) await StProfile.updateOne({ user: userId }, { $addToSet: { badges: { $each: fresh } } });
-  return fresh;
-}
-
-// ===== FEATURE: Study Section claims, answers, upvotes, and best answer - START =====
+// ===== FEATURE: Study Section claims and answers - START =====
 // POST /api/study/topics/:id/claim - lets an accepted or eligible unpaid helper mark active help.
 export async function claimTopic(req, res) {
   const topic = await StTopic.findById(req.params.id);
@@ -133,48 +118,6 @@ export async function updateAnswer(req, res) {
   res.json({ message: "Answer updated", answer: serializeAnswer(answer, req.user.id, profileMap) });
 }
 
-// POST /api/study/answers/:id/upvote - toggles upvote on another user's answer.
-export async function toggleUpvote(req, res) {
-  const answer = await StAnswer.findById(req.params.id);
-  if (!answer) return res.status(404).json({ message: "Answer not found" });
-  if (String(answer.author) === String(req.user.id)) return res.status(400).json({ message: "You cannot upvote your own answer" });
-
-  let updated = await StAnswer.findOneAndUpdate({ _id: answer._id, upvotes: { $ne: req.user.id } }, { $addToSet: { upvotes: req.user.id }, $inc: { upvoteCount: 1 } }, { returnDocument: "after" });
-  let upvoted = true;
-  if (!updated) {
-    updated = await StAnswer.findOneAndUpdate({ _id: answer._id, upvotes: req.user.id }, { $pull: { upvotes: req.user.id }, $inc: { upvoteCount: -1 } }, { returnDocument: "after" });
-    upvoted = false;
-  }
-  res.json({ message: upvoted ? "Answer upvoted" : "Upvote removed", answerId: updated._id, upvoted, upvoteCount: updated.upvoteCount });
-}
-
-// PATCH /api/study/answers/:id/best - marks best answer, resolves topic, and awards accepted-answer reputation/badges.
-export async function markBestAnswer(req, res) {
-  const answer = await StAnswer.findById(req.params.id);
-  if (!answer) return res.status(404).json({ message: "Answer not found" });
-
-  const topic = await StTopic.findById(answer.topic);
-  if (!topic) return res.status(404).json({ message: "Topic not found" });
-  if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can mark the best answer" });
-
-  const resolved = await StTopic.findOneAndUpdate({ _id: topic._id, bestAnswer: null }, { bestAnswer: answer._id, status: "Resolved", resolvedAt: new Date() }, { returnDocument: "after" });
-  if (!resolved) return res.status(409).json({ message: "A best answer was already chosen for this topic" });
-
-  answer.isBest = true;
-  await answer.save();
-
-  await Promise.all([getOrCreateProfile(answer.author), getOrCreateProfile(topic.author)]);
-  await StProfile.updateOne({ user: answer.author }, { $inc: { reputation: BEST_ANSWER_POINTS, "stats.acceptedAnswers": 1, "stats.completedRequests": 1 } });
-  await StProfile.updateOne({ user: topic.author }, { $inc: { "stats.completedRequests": 1 } });
-  const newBadges = await awardBadges(answer.author);
-
-  res.json({
-    message: "Best answer marked. Topic resolved.",
-    topic: { _id: resolved._id, status: resolved.status, bestAnswer: resolved.bestAnswer, resolvedAt: resolved.resolvedAt },
-    reputation: { helper: answer.author, pointsAwarded: BEST_ANSWER_POINTS, reason: "Accepted best answer", newBadges },
-  });
-}
-
 // DELETE /api/study/answers/:id - deletes a non-best answer owned by the caller.
 export async function deleteAnswer(req, res) {
   const answer = await StAnswer.findById(req.params.id);
@@ -186,4 +129,4 @@ export async function deleteAnswer(req, res) {
   await StTopic.updateOne({ _id: answer.topic, answersCount: { $gt: 0 } }, { $inc: { answersCount: -1 } });
   res.json({ message: "Answer deleted", answerId: answer._id });
 }
-// ===== FEATURE: Study Section claims, answers, upvotes, and best answer - END =====
+// ===== FEATURE: Study Section claims and answers - END =====

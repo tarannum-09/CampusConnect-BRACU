@@ -1,9 +1,10 @@
 // This screen creates or edits a Study Section topic with similar-resolved suggestions.
 import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
-import { CATEGORIES, COURSES, URGENCIES, splitList, stBtnGhost, stBtnPrimary, stCard, stInput, trustLabel } from "../utils";
-import { Avatar, Breadcrumb, CourseChip, ErrorBox, Spinner, StatusPill, Toggle, TrustPill, TypePill } from "./shared";
+import { CATEGORIES, COURSES, URGENCIES, splitList, stBtnGhost, stCard, stInput, trustLabel } from "../utils";
+import { Breadcrumb, Spinner, Toggle, TrustPill } from "./shared";
 import SimilarSuggestions from "./SimilarSuggestions";
+import TopicPreviewCard from "./TopicPreviewCard";
 
 const DRAFT_KEY = "cc_st_topic_draft";
 const EMPTY = {
@@ -16,11 +17,17 @@ function loadDraft() {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
 }
 
+// Builds the initial form state for create or edit mode.
+function initialForm(editing) {
+  if (editing) return EMPTY;
+  return { ...EMPTY, ...(loadDraft() || {}) };
+}
+
 // Renders the create/edit Study topic form.
 export default function PostTopic({ id }) {
   const editing = Boolean(id);
   const { user } = getStudyAuth();
-  const [form, setForm] = useState(() => (editing ? EMPTY : { ...EMPTY, ...(loadDraft() || {}) }));
+  const [form, setForm] = useState(() => initialForm(editing));
   const [customCourse, setCustomCourse] = useState(false);
   const [loading, setLoading] = useState(editing);
   const [busy, setBusy] = useState(false);
@@ -97,7 +104,6 @@ export default function PostTopic({ id }) {
 
   if (loading) return <Spinner />;
   const minTrustText = Number(form.minTrust) === 0 ? "Any" : `${form.minTrust}+`;
-  const submitLabel = busy ? "Saving…" : editing ? "Save changes" : isPaid ? "Post paid request" : "Post topic";
 
   return (
     <form onSubmit={submit}>
@@ -171,64 +177,37 @@ export default function PostTopic({ id }) {
           {attachError && <p className="mt-1 text-xs text-red-600">{attachError}</p>}
 
           <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-neutral-50 p-4">
-            <div>
-              <p className="text-sm font-medium">Post anonymously</p>
-              <p className="text-xs text-kd-mute">Identity hidden from peers; visible only to moderators.</p>
-            </div>
+            <div><p className="text-sm font-medium">Post anonymously</p><p className="text-xs text-kd-mute">Identity hidden from peers; visible only to moderators.</p></div>
             <Toggle checked={form.anonymous} onChange={setField("anonymous")} label="Post anonymously" />
           </div>
 
           <h2 className="mt-8 border-t border-kd-line pt-6 text-lg font-semibold">2. Request type</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {[["Unpaid", "Anyone can claim and answer."], ["Paid", "Set a budget and minimum helper trust score."]].map(([t, desc]) => (
+            {[["Unpaid", "Anyone can answer until one helper is accepted."], ["Paid", "Set a budget and minimum helper trust score."]].map(([t, desc]) => (
               <button key={t} type="button" disabled={editing} onClick={() => setField("requestType")(t)} className={`rounded-xl border p-4 text-left ${form.requestType === t ? "border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-600/20" : "border-kd-line"}`}>
-                <span className="font-semibold">{t}</span>
-                <span className="mt-1 block text-sm text-kd-mute">{desc}</span>
+                <span className="font-semibold">{t}</span><span className="mt-1 block text-sm text-kd-mute">{desc}</span>
               </button>
             ))}
           </div>
 
           {isPaid && (
             <div className="mt-4 grid gap-5 rounded-xl border border-amber-300 bg-amber-50/60 p-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium" htmlFor="st-budget">Budget (BDT)</label>
-                <input id="st-budget" type="number" min="1" value={form.budget} onChange={(e) => setField("budget")(e.target.value)} placeholder="1200" className={`${stInput} mt-1.5`} />
-              </div>
+              <div><label className="block text-sm font-medium" htmlFor="st-budget">Budget (BDT)</label><input id="st-budget" type="number" min="1" value={form.budget} onChange={(e) => setField("budget")(e.target.value)} placeholder="1200" className={`${stInput} mt-1.5`} /></div>
               <div>
                 <p className="text-sm font-medium">Minimum helper trust rating</p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-2xl font-bold tabular-nums">{minTrustText}</span>
-                  {Number(form.minTrust) > 0 && <TrustPill score={Number(form.minTrust)} label={trustLabel(Number(form.minTrust))} />}
-                </div>
+                <div className="mt-2 flex items-center justify-between"><span className="text-2xl font-bold tabular-nums">{minTrustText}</span>{Number(form.minTrust) > 0 && <TrustPill score={Number(form.minTrust)} label={trustLabel(Number(form.minTrust))} />}</div>
                 <input type="range" min="0" max="100" step="5" value={form.minTrust} onChange={(e) => setField("minTrust")(e.target.value)} className="mt-3 w-full accent-indigo-600" aria-label="Minimum helper trust rating" />
               </div>
             </div>
           )}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <div className={`${stCard} p-5`}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-kd-mute">Preview</p>
-            <div className="mt-3 rounded-xl bg-neutral-50 p-4">
-              <div className="flex flex-wrap gap-1.5"><CourseChip code={form.course || "COURSE"} /><TypePill type={form.requestType} budget={form.budget} /><StatusPill status="Open" /></div>
-              <p className="mt-2.5 font-semibold leading-snug">{form.title || "Your topic title"}</p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs text-kd-mute">
-                <Avatar name={form.anonymous ? "Anonymous" : user?.name} size="xs" />
-                <span>{form.anonymous ? "Anonymous" : user?.name} · {form.urgency}</span>
-              </div>
-            </div>
-          </div>
-          <ErrorBox error={error} />
-          <button disabled={busy} className={`${stBtnPrimary} w-full py-3 text-base`}>{submitLabel}</button>
-          {!editing && (
-            <div className="flex items-center justify-center gap-4 text-sm">
-              <button type="button" onClick={() => { localStorage.setItem(DRAFT_KEY, JSON.stringify(form)); setDraftSaved(true); setTimeout(() => setDraftSaved(false), 2000); }} className="font-medium">
-                {draftSaved ? "Draft saved ✓" : "Save as draft"}
-              </button>
-              {loadDraft() && <button type="button" onClick={() => { localStorage.removeItem(DRAFT_KEY); setForm(EMPTY); }} className="text-kd-mute">Discard draft</button>}
-            </div>
-          )}
-        </aside>
+        <TopicPreviewCard
+          form={form} userName={user?.name} editing={editing} busy={busy} error={error} draftSaved={draftSaved}
+          hasDraft={Boolean(loadDraft())}
+          onSaveDraft={() => { localStorage.setItem(DRAFT_KEY, JSON.stringify(form)); setDraftSaved(true); setTimeout(() => setDraftSaved(false), 2000); }}
+          onDiscardDraft={() => { localStorage.removeItem(DRAFT_KEY); setForm(EMPTY); }}
+        />
       </div>
     </form>
   );

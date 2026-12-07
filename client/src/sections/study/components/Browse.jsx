@@ -10,18 +10,19 @@ import { Breadcrumb, Empty, ErrorBox, Notice, Spinner } from "./shared";
 import StudyTabs from "./StudyTabs";
 import TopicCard from "./TopicCard";
 
-const SORTS = [
-  { value: "newest", label: "Newest" },
-  { value: "oldest", label: "Oldest" },
-  { value: "most_answers", label: "Most answers" },
-  { value: "relevance", label: "Best match" },
-];
-
+const SORTS = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }, { value: "most_answers", label: "Most answers" }, { value: "relevance", label: "Best match" }];
 const TAB_INFO = {
   all: { title: "Study Section", sub: "Ask, answer and get help across your courses." },
   bookmarks: { title: "Bookmarks", sub: "Topics you saved to come back to." },
   mine: { title: "My topics", sub: "Topics you posted and topics where you were accepted to help." },
 };
+
+// Loads the active tab's topics using plain if branches.
+function fetchTabTopics(tab, params) {
+  if (tab === "bookmarks") return studyApi.bookmarks().then((r) => ({ topics: r.bookmarks, total: r.total, pages: 1 }));
+  if (tab === "mine") return studyApi.myTopics({ status: params.statuses }).then((r) => ({ topics: r.topics, total: r.total, pages: 1 }));
+  return studyApi.topics({ q: params.q, type: params.type, status: params.statuses, course: params.courses, category: params.categories, tag: params.tag, sort: params.sort, page: params.page, limit: 10 });
+}
 
 // Displays Study Section topics with search, filter sidebar, tabs, and pagination.
 export default function Browse({ query }) {
@@ -70,17 +71,11 @@ export default function Browse({ query }) {
     let live = true;
     setLoading(true);
     setError(null);
-    const req = tab === "bookmarks"
-      ? studyApi.bookmarks().then((r) => ({ topics: r.bookmarks, total: r.total, pages: 1 }))
-      : tab === "mine"
-        ? studyApi.myTopics({ status: statuses }).then((r) => ({ topics: r.topics, total: r.total, pages: 1 }))
-        : studyApi.topics({ q, type, status: statuses, course: courses, category: categories, tag, sort, page, limit: 10 });
-
-    req.then((r) => { if (live) setData(r); }).catch((e) => { if (live) setError(e); }).finally(() => { if (live) setLoading(false); });
+    fetchTabTopics(tab, { q, type, statuses, courses, categories, tag, sort, page })
+      .then((r) => { if (live) setData(r); }).catch((e) => { if (live) setError(e); }).finally(() => { if (live) setLoading(false); });
     if (tab === "all") {
       Promise.all(STATUSES.map((s) => studyApi.topics({ q, type, course: courses, category: categories, tag, status: s, limit: 1 }).then((r) => [s, r.total])))
-        .then((pairs) => { if (live) setStatusCounts(Object.fromEntries(pairs)); })
-        .catch(() => {});
+        .then((pairs) => { if (live) setStatusCounts(Object.fromEntries(pairs)); }).catch(() => {});
     }
     return () => { live = false; };
   }, [queryKey, refreshKey]);
@@ -89,26 +84,13 @@ export default function Browse({ query }) {
   async function onBookmark(topic) {
     try {
       const res = await studyApi.toggleBookmark(topic._id);
-      setData((prev) => ({
-        ...prev,
-        topics: tab === "bookmarks" && !res.bookmarked ? prev.topics.filter((t) => t._id !== topic._id) : prev.topics.map((t) => (t._id === topic._id ? { ...t, isBookmarked: res.bookmarked } : t)),
-        total: tab === "bookmarks" && !res.bookmarked ? prev.total - 1 : prev.total,
-      }));
+      setData((prev) => {
+        const drop = tab === "bookmarks" && !res.bookmarked;
+        const topics = drop ? prev.topics.filter((t) => t._id !== topic._id) : prev.topics.map((t) => (t._id === topic._id ? { ...t, isBookmarked: res.bookmarked } : t));
+        return { ...prev, topics, total: drop ? prev.total - 1 : prev.total };
+      });
       setRefreshKey((k) => k + 1);
-    } catch (err) {
-      setError(err);
-    }
-  }
-
-  // Claims an unpaid topic directly for the current user.
-  async function onClaim(topic) {
-    try {
-      const res = await studyApi.claimTopic(topic._id);
-      setNotice(res.message);
-      setRefreshKey((k) => k + 1);
-    } catch (err) {
-      setError(err);
-    }
+    } catch (err) { setError(err); }
   }
 
   const activeChips = [
@@ -155,9 +137,7 @@ export default function Browse({ query }) {
                 </label>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                {activeChips.map((chip) => (
-                  <button key={chip.label} type="button" onClick={chip.remove} className={`${stChip} border border-kd-line bg-white py-1`}>{chip.label} ✕</button>
-                ))}
+                {activeChips.map((chip) => <button key={chip.label} type="button" onClick={chip.remove} className={`${stChip} border border-kd-line bg-white py-1`}>{chip.label} ✕</button>)}
                 <span className="ml-auto text-kd-mute">{!loading && `Showing ${data.topics.length} of ${data.total} topics`}</span>
               </div>
             </>
@@ -168,7 +148,7 @@ export default function Browse({ query }) {
           <div className="mt-4 space-y-4">
             {loading && <Spinner />}
             {!loading && data.topics.length === 0 && <Empty title="No topics found">{activeChips.length > 0 || q ? "Try clearing a filter." : "Post the first topic."}</Empty>}
-            {!loading && data.topics.map((t) => <TopicCard key={t._id} topic={t} onBookmark={onBookmark} onApply={setApplyTo} onClaim={onClaim} />)}
+            {!loading && data.topics.map((t) => <TopicCard key={t._id} topic={t} onBookmark={onBookmark} onApply={setApplyTo} />)}
           </div>
 
           {tab === "all" && data.pages > 1 && (
@@ -183,7 +163,7 @@ export default function Browse({ query }) {
         <aside className="space-y-4"><PostCta /><MyTrustCard /></aside>
       </div>
 
-      {applyTo && <ApplyModal topic={applyTo} onClose={() => setApplyTo(null)} onApplied={(msg) => { setApplyTo(null); setNotice(`${msg}. The poster can now select you.`); }} />}
+      {applyTo && <ApplyModal topic={applyTo} onClose={() => setApplyTo(null)} onApplied={(msg) => { setApplyTo(null); setNotice(`${msg}. The poster can now accept one helper.`); }} />}
     </div>
   );
 }

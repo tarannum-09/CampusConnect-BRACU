@@ -37,15 +37,10 @@ export function parseNewTopic(body = {}) {
 
   return {
     data: {
-      title,
-      description,
-      course,
-      category,
+      title, description, course, category, urgency, requestType,
       tags: Array.isArray(body.tags) ? body.tags : toList(body.tags),
-      urgency,
       attachments: Array.isArray(body.attachments) ? body.attachments : [],
       anonymous: Boolean(body.anonymous),
-      requestType,
       budget: requestType === "Paid" ? budget : 0,
       minTrust: requestType === "Paid" ? minTrust : 0,
     },
@@ -70,7 +65,6 @@ export async function getTopics(req, res) {
   const { q, course, category, tag, type, status, sort = "newest" } = req.query;
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
-
   const filter = {};
   if (q) filter.$text = { $search: String(q) };
   if (course) filter.course = { $in: toList(course).map((c) => c.toUpperCase()) };
@@ -82,24 +76,12 @@ export async function getTopics(req, res) {
     if (allowed.length) filter.status = { $in: allowed };
   }
 
-  const sorts = {
-    newest: { createdAt: -1 },
-    oldest: { createdAt: 1 },
-    most_answers: { answersCount: -1, createdAt: -1 },
-    relevance: q ? { score: { $meta: "textScore" } } : { createdAt: -1 },
-  };
-
+  const sorts = { newest: { createdAt: -1 }, oldest: { createdAt: 1 }, most_answers: { answersCount: -1, createdAt: -1 }, relevance: q ? { score: { $meta: "textScore" } } : { createdAt: -1 } };
   const [total, topics, viewerProfile] = await Promise.all([
     StTopic.countDocuments(filter),
-    StTopic.find(filter, q ? { score: { $meta: "textScore" } } : {})
-      .sort(sorts[sort] || sorts.newest)
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate("author", AUTHOR_FIELDS)
-      .populate("claimedBy", AUTHOR_FIELDS),
+    StTopic.find(filter, q ? { score: { $meta: "textScore" } } : {}).sort(sorts[sort] || sorts.newest).skip((page - 1) * limit).limit(limit).populate("author", AUTHOR_FIELDS).populate("claimedBy", AUTHOR_FIELDS),
     getOrCreateProfile(req.user.id),
   ]);
-
   const profileMap = await getProfileMap(topics.flatMap((t) => [t.author, t.claimedBy]));
   res.json({ total, page, pages: Math.ceil(total / limit), topics: topics.map((t) => serializeTopic(t, req.user, profileMap, viewerProfile)) });
 }
@@ -123,16 +105,13 @@ export async function updateTopic(req, res) {
   if (["Resolved", "Closed"].includes(topic.status)) return res.status(400).json({ message: `A ${topic.status.toLowerCase()} topic cannot be edited` });
 
   const updates = req.body || {};
-  EDITABLE_FIELDS.forEach((field) => {
-    if (updates[field] !== undefined) topic[field] = updates[field];
-  });
+  EDITABLE_FIELDS.forEach((field) => { if (updates[field] !== undefined) topic[field] = updates[field]; });
   if (topic.requestType === "Paid" && !(Number(topic.budget) > 0)) return res.status(400).json({ message: "A paid request needs a budget greater than 0" });
 
   await topic.save();
   await topic.populate("author", AUTHOR_FIELDS);
   const viewerProfile = await getOrCreateProfile(req.user.id);
-  const profileMap = await getProfileMap([topic.author]);
-  res.json({ message: "Topic updated", topic: serializeTopic(topic, req.user, profileMap, viewerProfile) });
+  res.json({ message: "Topic updated", topic: serializeTopic(topic, req.user, await getProfileMap([topic.author]), viewerProfile) });
 }
 
 // DELETE /api/study/topics/:id - deletes a non-resolved topic and its related Study records.
