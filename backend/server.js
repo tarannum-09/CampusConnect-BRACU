@@ -4,6 +4,9 @@ import connectDB from "./config/db.js";
 import { notFound, errorHandler } from "./middleware/index.js";
 import khabarDabarRouter from "./sections/khabar-dabar/index.js";
 import { seedKdDemoMenu } from "./sections/khabar-dabar/models/seed.js";
+import studyRouter from "./sections/study/index.js";
+import { seedStDemoData } from "./sections/study/models/seed.js";
+import { StTopic } from "./sections/study/models/topic.model.js";
 import matesMobilityRouter from "./sections/mates-mobility/index.js";
 import { seedMmDemoPosts } from "./sections/mates-mobility/models/seed.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -50,11 +53,12 @@ app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 // MAIN ROUTES
 app.get("/", (req, res) => {
-  res.send("CampusConnect Khabar Dabar API is running!");
+  res.send("CampusConnect API is running!");
 });
 
 app.use("/api", authRoutes);
 app.use("/api/khabar-dabar", khabarDabarRouter);
+app.use("/api/study", studyRouter);
 app.use("/api/mates-mobility", matesMobilityRouter);
 app.use("/api/business", businessRouter);
 
@@ -77,6 +81,8 @@ try {
   await seedDemoUsers();
   await ensureCampusAdmin();
   if (process.env.SEED_KD === "true") await seedKdDemoMenu();
+  await StTopic.syncIndexes();
+  if (process.env.SEED_ST === "true") await seedStDemoData();
   if (process.env.SEED_MM === "true") await seedMmDemoPosts();
 
   app.listen(PORT, () => {

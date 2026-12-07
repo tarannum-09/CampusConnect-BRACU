@@ -23,7 +23,7 @@ Status words: `Not started`, `In progress`, `Built` (works locally), `Merged` (i
 | Section | Owner | Code | Slug | Module 1 | Module 2 | Module 3 |
 |---|---|---|---|---|---|---|
 | Khabar Dabar | Tarannuma Talukder | `kd` | `khabar-dabar` | Built | Built | In progress |
-| Study Section | Talha Ali | `st` | `study` | (status) | (status) | (status) |
+| Study Section | Talha Ali | `st` | `study` | Built | Built | Not started |
 | Mates & Mobility | Mehedi Hasan Jibon | `mm` | `mates-mobility` | Built | Built | Built |
 | Business Section | Shah Ma Saiyara Srija | `bz` | `business` | (status) | (status) | (status) |
 
@@ -237,21 +237,21 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 **Owner:** Talha Ali  **Purpose:** academic help, consultation, and paid/unpaid requests. Features below are copied from Assignment 01; mark `[-]` with a reason for anything you cut.
 
 ### Module 1: Topic Posting, Browsing & Resolved Library
-- [ ] 1. Post a topic (title, description, course, tags, urgency, attachments), optionally anonymous (visible to moderators only), as Unpaid or Paid
-- [ ] 2. Paid request: set a budget; restrict helpers by tag or minimum trust rating
-- [ ] 3. Browse topics and resolved answers; keyword search; filter by course, category, tag, request type, status (Open, In progress, Resolved, Closed)
-- [ ] 4. Suggest similar resolved topics while typing a title (keyword and tag matching, no AI)
-- [ ] 5. Bookmark topics; open curated resources (notes, past questions)
+- [ ] 1. Post a topic (title, description, course, tags, urgency, attachments), optionally anonymous (visible to moderators only), as Unpaid or Paid (built; live E2E test pending Node.js)
+- [ ] 2. Paid request: set a budget; restrict helpers by minimum trust rating (tag restriction removed per section decision; built, live E2E test pending)
+- [ ] 3. Browse topics and resolved answers; keyword search; filter by course, category, tag, request type, status (Open, In progress, Resolved, Closed) (built; live E2E test pending)
+- [ ] 4. Suggest similar resolved topics while typing a title (keyword and tag matching, no AI) (built; live E2E test pending)
+- [ ] 5. Bookmark topics; open curated resources (notes, past questions) (built with admin resource management & `SEED_ST` seed; live E2E test pending)
 
 ### Module 2: Answers, Helper Claims, Best Answer & Trust Rating
-- [ ] 1. "I can help" claim on a topic
-- [ ] 2. Post answers (text, code, files, links); upvote useful answers
-- [ ] 3. Seeker marks one best answer: topic resolves; reputation points and badges (accepted answers only)
-- [ ] 4. Trust score 0-100 with labels (New, Building, Trusted, Highly Trusted) and breakdown; mutual rating after a completed request, one per request
+- [ ] 1. "I can help" claim on a topic (helpers can apply on any Paid or Unpaid topic; poster views applicants and accepts one helper; in Paid only the accepted helper can answer; in Unpaid anyone can answer until one helper is accepted, after which only the accepted helper can answer)
+- [ ] 2. Post answers (text, code, files, links); upvote useful answers (built with edit/delete/upvote; live E2E test pending)
+- [ ] 3. Seeker marks one best answer: topic resolves; reputation points and badges (accepted answers only) (built; live E2E test pending)
+- [ ] 4. Trust score 0-100 with labels (New, Building, Trusted, Highly Trusted) and breakdown; mutual rating after a completed request, one per request (built; live E2E test pending)
 
 ### Module 3: Quotes, Escrow, Wallet & Disputes; Private Consultation, Booking & Notifications
 - [ ] Quotes: helpers send price and message; seeker compares and accepts one (others close; topic becomes Assigned)
-- [ ] Paid request states: Open, Assigned, Funded, Delivered, Completed, Disputed, Refunded; escrow on the gateway's hosted page
+- [ ] Paid request states: Open, Assigned, Funded, Delivered, Completed, Disputed, Refunded; escrow on the gateway's hosted page (isolated `ST_SSLCOMMERZ_*` config added; payment routes pending)
 - [ ] Release to helper minus admin-set commission; withdrawal through the sandbox
 - [ ] Balance, escrow and transaction history linked to requests
 - [ ] Disputes with reason and evidence; admin resolves (full refund, split, release); lost dispute lowers trust
@@ -262,24 +262,67 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 ### Routes
 | Method | Path | What it does | Who |
 |---|---|---|---|
-| | `/api/study/...` | | |
+| POST | `/api/study/topics` | Post an unpaid or paid topic | logged-in user |
+| GET | `/api/study/topics` | Browse, search, filter (course, category, tag, type, status), paginate | logged-in user |
+| GET | `/api/study/topics/similar` | Suggest resolved topics by keyword & tag overlap | logged-in user |
+| GET | `/api/study/topics/resolved` | Browse resolved library sorted by upvotes/recent | logged-in user |
+| GET | `/api/study/topics/bookmarks` | List user's bookmarked topics | logged-in user |
+| GET | `/api/study/topics/mine` | List topics posted by or assigned to the user | logged-in user |
+| GET | `/api/study/topics/:id` | Get one topic (anonymous hidden except owner/moderator) | logged-in user |
+| PUT | `/api/study/topics/:id` | Edit open/in-progress topic | topic owner |
+| DELETE | `/api/study/topics/:id` | Delete non-resolved topic | topic owner |
+| POST | `/api/study/topics/:id/bookmark` | Toggle bookmark on a topic | logged-in user |
+| POST | `/api/study/topics/:id/apply` | Apply to help on a paid topic (checks `minTrust`) | logged-in user |
+| GET | `/api/study/topics/:id/applicants` | List applicants sorted by trust score | owner / moderator |
+| PATCH | `/api/study/topics/:id/applicants/:appId/select` | Select helper for a paid topic | topic owner |
+| POST | `/api/study/topics/:id/claim` | Claim active help ("I can help") | eligible helper |
+| POST | `/api/study/topics/:id/answers` | Post answer (text, code, files, links) | eligible helper |
+| GET | `/api/study/topics/:id/answers` | List answers for a topic | logged-in user |
+| PUT | `/api/study/answers/:id` | Edit own answer | answer author |
+| DELETE | `/api/study/answers/:id` | Delete own non-best answer | answer author |
+| POST | `/api/study/answers/:id/upvote` | Toggle upvote on another user's answer | logged-in user |
+| PATCH | `/api/study/answers/:id/best` | Mark best answer, resolve topic, award reputation/badges | topic owner |
+| POST | `/api/study/topics/:id/ratings` | Submit mutual 1-5 rating after resolution | seeker or best helper |
+| GET | `/api/study/topics/:id/ratings` | Reveal ratings after both rate or 7 days | logged-in user |
+| GET | `/api/study/users/:id/trust` | Get 0-100 trust score, label, breakdown, badges | logged-in user |
+| GET | `/api/study/users/:id/ratings` | List ratings received by user | logged-in user |
+| GET | `/api/study/resources` | Browse curated notes and past questions | logged-in user |
+| POST | `/api/study/resources` | Add curated resource link | admin / campus_admin |
+| DELETE | `/api/study/resources/:id` | Delete curated resource | admin / campus_admin |
 
 ### Data
-`st_...` collections, `St...` models.
+`st_topics` (`StTopic`), `st_answers` (`StAnswer`), `st_applications` (`StApplication`), `st_ratings` (`StRating`), `st_resources` (`StResource`), `st_profiles` (`StProfile`; stores Study department, reputation, badges, bookmarks, and trust stats linked to shared `User`).
 
 ### Pages (client) / Environment variables / Packages added
-(fill in)
+Pages: `client/src/sections/study/index.jsx` (`#/`, `#/resolved`, `#/resources`, `#/new`, `#/topics/:id`, `#/topics/:id/edit`, `#/topics/:id/applicants`).
+Environment variables: `SEED_ST`, `ST_SSLCOMMERZ_STORE_ID`, `ST_SSLCOMMERZ_STORE_PASSWORD`, `ST_SSLC_LIVE`, `ST_PUBLIC_API_URL`.
+Packages added: none.
 
 ### Where to change
 | I want to change... | Files |
 |---|---|
-| | |
+| Courses, categories, urgencies, statuses, trust labels | `backend/sections/study/config/constants.js`, `client/src/sections/study/utils.js` |
+| Dedicated Study SSLCOMMERZ settings | `backend/sections/study/config/payment-settings.js` |
+| Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseFilters.jsx`, `components/TopicPreviewCard.jsx`, `components/TopicSidebar.jsx` |
+| Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/ResolvedLibrary.jsx` |
+| Curated notes and past questions | `models/resource.model.js`, `controllers/resource.controller.js`, `routes/resource.routes.js`, `components/Resources.jsx` |
+| Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `controllers/answer-actions.controller.js`, `components/TopicApplicants.jsx`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
+| Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx` |
+| Study profile stats and bookmarks | `models/profile.model.js`, `utils/profile.js` |
+| Study API calls and section mounts | `client/src/sections/study/api.js`, `backend/sections/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx` |
 
 ### Known issues and open decisions
-(fill in)
+- Per `docs/instruction.md`, `module 1/` was adapted into `backend/sections/study/` and `client/src/sections/study/` using existing shared auth, shared MongoDB, `St`/`st_` prefixes, one React component per file, and zero new npm packages.
+- Unpaid topics allow any non-owner to apply to help and allow everyone (except owner) to answer until the poster accepts one applicant, after which only the accepted helper can answer. Paid topics allow only one accepted applicant (checking `minTrust`) to answer.
+- Helper tag restriction on paid requests was removed per section owner decision; `minTrust` remains enforced.
+- Live E2E server/UI verification and `node --test` / `vite build` are pending Node.js availability on this machine.
 
 ### Changelog (newest first)
 ```text
+2026-12-08 | Talha | Split Study controllers/components to <=150 lines, removed nested ternaries, and added docs/study/README.md per docs/instruction.md
+2026-12-08 | Talha | Included accepted-to-help topics in My topics and added Accepted to help badge on topic cards
+2026-12-08 | Talha | Updated Paid/Unpaid helper application and single-helper selection rules with inline poster applicant picker on TopicDetail
+2026-12-08 | Talha | Implemented Study Section Module 1 & Module 2 under backend/sections/study and client/src/sections/study (including curated resources, category filter, unpaid direct claim/answer, answer files/edit/delete/upvote, best answer, trust score, mutual rating, and isolated ST_SSLCOMMERZ_* config)
 ```
 
 <!-- ================= END SECTION: STUDY SECTION ================= -->
