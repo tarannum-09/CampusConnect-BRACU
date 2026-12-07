@@ -141,7 +141,7 @@ export default function TopicDetail({ id }) {
             </div>
           </article>
 
-          {mine && active && <TopicApplicants topicId={topic._id} hasAccepted={hasAccepted} onAccepted={loadAll} />}
+          {mine && <TopicApplicants topicId={topic._id} hasAccepted={hasAccepted || !active} onAccepted={loadAll} />}
 
           {!mine && active && hasAccepted && !selected && (
             <Notice>A helper has been accepted for this topic. Only the accepted helper can post answers now.</Notice>

@@ -1,10 +1,27 @@
 // This API helper calls only Study Section backend routes under /api/study.
 const BASE = import.meta.env.VITE_API_URL || "";
 
+// Decodes the user id from the shared JWT payload so ownership checks match topic.author._id.
+function decodeTokenId(token) {
+  try {
+    const part = String(token || "").split(".")[1];
+    if (!part) return "";
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    return String(payload.id || payload._id || "");
+  } catch {
+    return "";
+  }
+}
+
 // Reads the shared CampusConnect login state from sessionStorage.
 export function getStudyAuth() {
   try {
-    return JSON.parse(sessionStorage.getItem("campusconnect-auth") || "{}");
+    const stored = JSON.parse(sessionStorage.getItem("campusconnect-auth") || "{}");
+    if (stored.user && !stored.user.id && !stored.user._id && stored.token) {
+      stored.user = { ...stored.user, id: decodeTokenId(stored.token) };
+    }
+    return stored;
   } catch {
     return {};
   }
