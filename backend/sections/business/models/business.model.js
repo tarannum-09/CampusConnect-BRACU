@@ -31,27 +31,15 @@ const businessSchema = new mongoose.Schema(
     },
 
     contact: {
-      phone: {
-       type: String,
-       trim: true,
-       default: "",
-      },
+      phone: { type: String, trim: true, default: "" },
       email: {
-      type: String,
-       trim: true,
-       lowercase: true,
-       default: "",
-      },
-      address: {
         type: String,
         trim: true,
+        lowercase: true,
         default: "",
       },
-      website: {
-        type: String,
-        trim: true,
-        default: "",
-      },
+      address: { type: String, trim: true, default: "" },
+      website: { type: String, trim: true, default: "" },
     },
 
     operatingHours: {
@@ -103,6 +91,20 @@ const businessSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+
+    // Module 2: Business ratings
+    averageRating: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+
+    ratingCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,
@@ -120,5 +122,4 @@ const BzBusiness =
   mongoose.model("BzBusiness", businessSchema);
 
 export { BzBusiness };
-
 export default BzBusiness;

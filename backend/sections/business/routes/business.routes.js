@@ -4,6 +4,7 @@ import {
   createBusinessProfile,
   getMyBusinessProfiles,
   updateBusinessProfile,
+  deleteBusinessProfile,
   getPendingBusinesses,
   approveBusiness,
   rejectBusiness,
@@ -12,8 +13,28 @@ import {
   getMyProducts,
   updateProduct,
   deleteProduct,
-  getPublicProducts
+  getPublicProducts,
 } from "../controllers/business.controller.js";
+
+import {
+  discoverBusinesses,
+  discoverProducts,
+} from "../controllers/discovery.controller.js";
+
+import {
+  createInquiry,
+  getMyInquiries,
+  getOwnerInquiries,
+  getInquiryThread,
+  replyToInquiry,
+  closeInquiry,
+} from "../controllers/inquiry.controller.js";
+
+import {
+  createReview,
+  getBusinessReviews,
+  getMyReviews,
+} from "../controllers/review.controller.js";
 
 import { requireLogin } from "../../../middleware/auth.middleware.js";
 import { requireAdmin } from "../../../middleware/index.js";
@@ -21,25 +42,18 @@ import { requireAdmin } from "../../../middleware/index.js";
 const router = Router();
 
 // ==========================================
-// COMPATIBILITY HELPERS
+// PRODUCT BODY COMPATIBILITY
 // ==========================================
 
-// Convert frontend product fields into backend fields.
 function normalizeProductBody(req, res, next) {
+  const body = req.body || {};
+
   req.body = {
-    ...req.body,
-
-    productName:
-      req.body.productName ?? req.body.name,
-
-    stockQuantity:
-      req.body.stockQuantity ?? req.body.stock,
-
-    isAvailable:
-      req.body.isAvailable ?? req.body.available,
-
-    productImage:
-      req.body.productImage ?? req.body.image
+    ...body,
+    productName: body.productName ?? body.name,
+    stockQuantity: body.stockQuantity ?? body.stock,
+    isAvailable: body.isAvailable ?? body.available,
+    productImage: body.productImage ?? body.image,
   };
 
   if (req.params.businessId) {
@@ -50,41 +64,111 @@ function normalizeProductBody(req, res, next) {
 }
 
 // ==========================================
-// BUSINESS PROFILE ROUTES
+// MODULE 2: DISCOVERY
 // ==========================================
 
-// Create business
+router.get("/discover/businesses", discoverBusinesses);
+
+router.get("/discover/products", discoverProducts);
+
+// ==========================================
+// MODULE 2: INQUIRIES
+// ==========================================
+
+router.post(
+  "/inquiries",
+  requireLogin,
+  createInquiry
+);
+
+router.get(
+  "/inquiries/my",
+  requireLogin,
+  getMyInquiries
+);
+
+router.get(
+  "/inquiries/inbox",
+  requireLogin,
+  getOwnerInquiries
+);
+
+router.get(
+  "/inquiries/:id",
+  requireLogin,
+  getInquiryThread
+);
+
+router.post(
+  "/inquiries/:id/replies",
+  requireLogin,
+  replyToInquiry
+);
+
+router.patch(
+  "/inquiries/:id/close",
+  requireLogin,
+  closeInquiry
+);
+
+// ==========================================
+// MODULE 2: REVIEWS & RATINGS
+// ==========================================
+
+router.get(
+  "/reviews/my",
+  requireLogin,
+  getMyReviews
+);
+
+router.get(
+  "/reviews/business/:businessId",
+  getBusinessReviews
+);
+
+router.post(
+  "/reviews",
+  requireLogin,
+  createReview
+);
+
+// ==========================================
+// MODULE 1: BUSINESS PROFILES
+// ==========================================
+
 router.post(
   "/",
   requireLogin,
   createBusinessProfile
 );
 
-// Get my businesses
 router.get(
   "/my",
   requireLogin,
   getMyBusinessProfiles
 );
 
-// Public approved businesses
 router.get(
   "/public",
   getPublicBusinesses
 );
 
-// Update business
 router.patch(
   "/:id",
   requireLogin,
   updateBusinessProfile
 );
 
+router.delete(
+  "/:id",
+  requireLogin,
+  deleteBusinessProfile
+);
+
 // ==========================================
-// PRODUCT MANAGEMENT ROUTES
+// MODULE 1: PRODUCT MANAGEMENT
 // ==========================================
 
-// Create product using existing API
 router.post(
   "/products",
   requireLogin,
@@ -92,23 +176,32 @@ router.post(
   createProduct
 );
 
-// Get my products using existing API
 router.get(
   "/products/my/:businessId",
   requireLogin,
   getMyProducts
 );
 
-// FRONTEND COMPATIBILITY:
-// GET /:businessId/products
 router.get(
-  "/:businessId/products",
-  requireLogin,
-  getMyProducts
+  "/products/public",
+  getPublicProducts
 );
 
-// FRONTEND COMPATIBILITY:
-// POST /:businessId/products
+// Public products by business
+router.get(
+  "/public/:businessId/products",
+  (req, res, next) => {
+    req.query = {
+      ...req.query,
+      businessId: req.params.businessId,
+    };
+
+    next();
+  },
+  getPublicProducts
+);
+
+// Create product under a specific business
 router.post(
   "/:businessId/products",
   requireLogin,
@@ -116,25 +209,11 @@ router.post(
   createProduct
 );
 
-// Public products
+// Get owner's products
 router.get(
-  "/products/public",
-  getPublicProducts
-);
-
-// FRONTEND COMPATIBILITY:
-// GET /public/:businessId/products
-router.get(
-  "/public/:businessId/products",
-  (req, res, next) => {
-    req.query = {
-      ...req.query,
-      businessId: req.params.businessId
-    };
-
-    next();
-  },
-  getPublicProducts
+  "/:businessId/products",
+  requireLogin,
+  getMyProducts
 );
 
 // Update product
@@ -145,8 +224,6 @@ router.patch(
   updateProduct
 );
 
-// FRONTEND COMPATIBILITY:
-// PUT /products/:id
 router.put(
   "/products/:id",
   requireLogin,
@@ -154,13 +231,14 @@ router.put(
   updateProduct
 );
 
-// Change availability
+// Update product availability
 router.patch(
   "/products/:id/availability",
   requireLogin,
   (req, res, next) => {
     req.body = {
-      isAvailable: req.body.available
+      isAvailable: req.body?.available ??
+        req.body?.isAvailable,
     };
 
     next();
@@ -176,24 +254,21 @@ router.delete(
 );
 
 // ==========================================
-// ADMIN APPROVAL ROUTES
+// MODULE 1: ADMIN APPROVAL
 // ==========================================
 
-// Get pending businesses
 router.get(
   "/admin/pending",
   requireAdmin,
   getPendingBusinesses
 );
 
-// Approve business
 router.patch(
   "/admin/:id/approve",
   requireAdmin,
   approveBusiness
 );
 
-// Reject business
 router.patch(
   "/admin/:id/reject",
   requireAdmin,

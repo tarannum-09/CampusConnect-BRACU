@@ -1,20 +1,50 @@
 import mongoose from "mongoose";
-
 import { BzBusiness } from "../models/business.model.js";
 import { BzProduct } from "../models/product.model.js";
 import { User } from "../../../models/user.model.js";
 
-// ==========================================
-// COMMON HELPERS
-// ==========================================
-
 const getUserId = (req) =>
   req.user?.id || req.user?._id || req.user?.userId;
+
+const validId = (id) =>
+  mongoose.Types.ObjectId.isValid(String(id || ""));
 
 const escapeRegex = (value = "") =>
   String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const getVerifiedUser = async (userId) => {
+const toPlain = (doc) =>
+  doc?.toObject ? doc.toObject() : doc;
+
+const businessData = (doc) => {
+  const b = toPlain(doc);
+  if (!b) return null;
+
+  return {
+    ...b,
+    id: b._id || b.id,
+    name: b.businessName || b.name,
+    hours: b.operatingHours || b.hours || "",
+  };
+};
+
+const productData = (doc) => {
+  const p = toPlain(doc);
+  if (!p) return null;
+
+  const stock = Number(p.stockQuantity ?? p.stock ?? 0);
+
+  return {
+    ...p,
+    id: p._id || p.id,
+    name: p.productName || p.name,
+    stock,
+    available:
+      Boolean(p.isAvailable ?? p.available) && stock > 0,
+    image: p.productImage || p.image || "",
+  };
+};
+
+async function getVerifiedUser(userId) {
   if (!userId) return null;
 
   const user = await User.findById(userId);
@@ -28,10 +58,17 @@ const getVerifiedUser = async (userId) => {
   }
 
   return user;
-};
+}
 
-const isValidId = (id) =>
-  mongoose.Types.ObjectId.isValid(id);
+function normalizeProductBody(body = {}) {
+  return {
+    ...body,
+    productName: body.productName ?? body.name,
+    stockQuantity: body.stockQuantity ?? body.stock,
+    isAvailable: body.isAvailable ?? body.available,
+    productImage: body.productImage ?? body.image,
+  };
+}
 
 // ==========================================
 // 1. CREATE BUSINESS PROFILE
@@ -44,20 +81,15 @@ export async function createBusinessProfile(req, res, next) {
 
     if (!user) {
       return res.status(403).json({
-        message: "Only verified active users can create a business profile",
+        success: false,
+        message: "Only verified active users can create a business profile.",
       });
     }
 
-    const {
-      businessName,
-      category,
-      description,
-      contact,
-      operatingHours,
-      address,
-      website,
-      logo,
-    } = req.body;
+    const body = req.body || {};
+
+    const businessName = body.businessName ?? body.name;
+    const category = body.category;
 
     if (
       typeof businessName !== "string" ||
@@ -66,7 +98,8 @@ export async function createBusinessProfile(req, res, next) {
       !category.trim()
     ) {
       return res.status(400).json({
-        message: "Business name and category are required",
+        success: false,
+        message: "Business name and category are required.",
       });
     }
 
@@ -74,18 +107,20 @@ export async function createBusinessProfile(req, res, next) {
       owner: userId,
       businessName: businessName.trim(),
       category: category.trim(),
-      description,
-      contact,
-      operatingHours,
-      address,
-      website,
-      logo,
+      description: body.description || "",
+      contact: body.contact || "",
+      operatingHours:
+        body.operatingHours ?? body.hours ?? "",
+      address: body.address || "",
+      website: body.website || "",
+      logo: body.logo || "",
       status: "pending",
     });
 
     return res.status(201).json({
-      message: "Business profile submitted for approval",
-      business,
+      success: true,
+      message: "Business profile submitted for admin approval.",
+      business: businessData(business),
     });
   } catch (error) {
     next(error);
@@ -104,7 +139,10 @@ export async function getMyBusinessProfiles(req, res, next) {
       owner: userId,
     }).sort({ createdAt: -1 });
 
-    return res.json({ businesses });
+    return res.json({
+      success: true,
+      businesses: businesses.map(businessData),
+    });
   } catch (error) {
     next(error);
   }
@@ -117,12 +155,16 @@ export async function getMyBusinessProfiles(req, res, next) {
 export async function updateBusinessProfile(req, res, next) {
   try {
     const userId = getUserId(req);
+    const { id } = req.params;
 
-    if (!isValidId(req.params.id)) {
+    if (!validId(id)) {
       return res.status(400).json({
-        message: "Invalid business ID",
+        success: false,
+        message: "Invalid business ID.",
       });
     }
+
+    const body = req.body || {};
 
     const allowedFields = [
       "businessName",
@@ -138,14 +180,23 @@ export async function updateBusinessProfile(req, res, next) {
     const updates = {};
 
     for (const field of allowedFields) {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
+      if (body[field] !== undefined) {
+        updates[field] = body[field];
       }
+    }
+
+    if (body.name !== undefined && updates.businessName === undefined) {
+      updates.businessName = body.name;
+    }
+
+    if (body.hours !== undefined && updates.operatingHours === undefined) {
+      updates.operatingHours = body.hours;
     }
 
     if (!Object.keys(updates).length) {
       return res.status(400).json({
-        message: "No valid fields provided",
+        success: false,
+        message: "No valid fields provided.",
       });
     }
 
@@ -157,7 +208,8 @@ export async function updateBusinessProfile(req, res, next) {
       )
     ) {
       return res.status(400).json({
-        message: "Invalid business name",
+        success: false,
+        message: "Invalid business name.",
       });
     }
 
@@ -169,13 +221,22 @@ export async function updateBusinessProfile(req, res, next) {
       )
     ) {
       return res.status(400).json({
-        message: "Invalid business category",
+        success: false,
+        message: "Invalid category.",
       });
+    }
+
+    if (updates.businessName !== undefined) {
+      updates.businessName = updates.businessName.trim();
+    }
+
+    if (updates.category !== undefined) {
+      updates.category = updates.category.trim();
     }
 
     const business = await BzBusiness.findOneAndUpdate(
       {
-        _id: req.params.id,
+        _id: id,
         owner: userId,
       },
       {
@@ -195,13 +256,15 @@ export async function updateBusinessProfile(req, res, next) {
 
     if (!business) {
       return res.status(404).json({
-        message: "Business not found",
+        success: false,
+        message: "Business not found.",
       });
     }
 
     return res.json({
-      message: "Business updated and submitted for review",
-      business,
+      success: true,
+      message: "Business updated and submitted for re-approval.",
+      business: businessData(business),
     });
   } catch (error) {
     next(error);
@@ -209,7 +272,53 @@ export async function updateBusinessProfile(req, res, next) {
 }
 
 // ==========================================
-// 4. ADMIN: GET PENDING BUSINESSES
+// 4. DELETE BUSINESS PROFILE
+// ==========================================
+
+export async function deleteBusinessProfile(req, res, next) {
+  try {
+    const userId = getUserId(req);
+    const { id } = req.params;
+
+    if (!validId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid business ID.",
+      });
+    }
+
+    const business = await BzBusiness.findOne({
+      _id: id,
+      owner: userId,
+    });
+
+    if (!business) {
+      return res.status(404).json({
+        success: false,
+        message: "Business not found.",
+      });
+    }
+
+    await BzProduct.deleteMany({
+      business: business._id,
+    });
+
+    await BzBusiness.deleteOne({
+      _id: business._id,
+      owner: userId,
+    });
+
+    return res.json({
+      success: true,
+      message: "Business and its products deleted successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ==========================================
+// 5. ADMIN: GET PENDING BUSINESSES
 // ==========================================
 
 export async function getPendingBusinesses(req, res, next) {
@@ -220,26 +329,32 @@ export async function getPendingBusinesses(req, res, next) {
       .populate("owner", "name email")
       .sort({ createdAt: -1 });
 
-    return res.json({ businesses });
+    return res.json({
+      success: true,
+      businesses: businesses.map(businessData),
+    });
   } catch (error) {
     next(error);
   }
 }
 
 // ==========================================
-// 5. ADMIN: APPROVE BUSINESS
+// 6. ADMIN: APPROVE BUSINESS
 // ==========================================
 
 export async function approveBusiness(req, res, next) {
   try {
-    if (!isValidId(req.params.id)) {
+    const { id } = req.params;
+
+    if (!validId(id)) {
       return res.status(400).json({
-        message: "Invalid business ID",
+        success: false,
+        message: "Invalid business ID.",
       });
     }
 
     const business = await BzBusiness.findByIdAndUpdate(
-      req.params.id,
+      id,
       {
         $set: {
           status: "approved",
@@ -256,13 +371,15 @@ export async function approveBusiness(req, res, next) {
 
     if (!business) {
       return res.status(404).json({
-        message: "Business not found",
+        success: false,
+        message: "Business not found.",
       });
     }
 
     return res.json({
-      message: "Business approved successfully",
-      business,
+      success: true,
+      message: "Business approved successfully.",
+      business: businessData(business),
     });
   } catch (error) {
     next(error);
@@ -270,30 +387,33 @@ export async function approveBusiness(req, res, next) {
 }
 
 // ==========================================
-// 6. ADMIN: REJECT BUSINESS
+// 7. ADMIN: REJECT BUSINESS
 // ==========================================
 
 export async function rejectBusiness(req, res, next) {
   try {
-    const { rejectionReason } = req.body;
+    const { id } = req.params;
+    const { rejectionReason } = req.body || {};
+
+    if (!validId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid business ID.",
+      });
+    }
 
     if (
       typeof rejectionReason !== "string" ||
       !rejectionReason.trim()
     ) {
       return res.status(400).json({
-        message: "Rejection reason is required",
-      });
-    }
-
-    if (!isValidId(req.params.id)) {
-      return res.status(400).json({
-        message: "Invalid business ID",
+        success: false,
+        message: "Rejection reason is required.",
       });
     }
 
     const business = await BzBusiness.findByIdAndUpdate(
-      req.params.id,
+      id,
       {
         $set: {
           status: "rejected",
@@ -310,13 +430,15 @@ export async function rejectBusiness(req, res, next) {
 
     if (!business) {
       return res.status(404).json({
-        message: "Business not found",
+        success: false,
+        message: "Business not found.",
       });
     }
 
     return res.json({
-      message: "Business rejected successfully",
-      business,
+      success: true,
+      message: "Business rejected successfully.",
+      business: businessData(business),
     });
   } catch (error) {
     next(error);
@@ -324,106 +446,96 @@ export async function rejectBusiness(req, res, next) {
 }
 
 // ==========================================
-// 7. GET PUBLIC APPROVED BUSINESSES
+// 8. GET PUBLIC APPROVED BUSINESSES
 // ==========================================
 
 export async function getPublicBusinesses(req, res, next) {
   try {
-    const { category, search } = req.query;
+    const search = String(req.query.search || "").trim();
+    const category = String(req.query.category || "").trim();
 
     const filter = {
       status: "approved",
     };
 
     if (category) {
-      filter.category = category;
+      filter.category = {
+        $regex: escapeRegex(category),
+        $options: "i",
+      };
     }
 
     if (search) {
-      const safeSearch = escapeRegex(search);
+      const regex = new RegExp(escapeRegex(search), "i");
 
       filter.$or = [
-        {
-          businessName: {
-            $regex: safeSearch,
-            $options: "i",
-          },
-        },
-        {
-          description: {
-            $regex: safeSearch,
-            $options: "i",
-          },
-        },
+        { businessName: regex },
+        { description: regex },
+        { category: regex },
+        { address: regex },
       ];
     }
 
     const businesses = await BzBusiness.find(filter)
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
-    return res.json({ businesses });
+    return res.json({
+      success: true,
+      count: businesses.length,
+      businesses: businesses.map(businessData),
+    });
   } catch (error) {
     next(error);
   }
 }
 
 // ==========================================
-// 8. CREATE PRODUCT
+// 9. CREATE PRODUCT / SERVICE
 // ==========================================
 
 export async function createProduct(req, res, next) {
   try {
     const userId = getUserId(req);
+    const body = normalizeProductBody(req.body);
 
-    const {
-      businessId,
-      productName,
-      category,
-      description,
-      price,
-      stockQuantity,
-      isAvailable,
-      productImage,
-      sku,
-    } = req.body;
+    const businessId =
+      req.params.businessId || body.businessId;
 
-    if (!isValidId(businessId)) {
+    if (!validId(businessId)) {
       return res.status(400).json({
-        message: "Valid business ID is required",
+        success: false,
+        message: "Valid business ID is required.",
       });
     }
 
     if (
-      typeof productName !== "string" ||
-      !productName.trim()
+      typeof body.productName !== "string" ||
+      !body.productName.trim()
     ) {
       return res.status(400).json({
-        message: "Product name is required",
+        success: false,
+        message: "Product name is required.",
       });
     }
 
-    if (
-      price === undefined ||
-      price === "" ||
-      !Number.isFinite(Number(price)) ||
-      Number(price) < 0
-    ) {
-      return res.status(400).json({
-        message: "Valid product price is required",
-      });
-    }
-
+    const price = Number(body.price);
     const quantity =
-      stockQuantity === undefined || stockQuantity === ""
+      body.stockQuantity === undefined || body.stockQuantity === ""
         ? 0
-        : Number(stockQuantity);
+        : Number(body.stockQuantity);
 
-    if (
-      !Number.isInteger(quantity) ||
-      quantity < 0
-    ) {
+    if (!Number.isFinite(price) || price < 0) {
       return res.status(400).json({
-        message: "Stock quantity must be a non-negative whole number",
+        success: false,
+        message: "Valid product price is required.",
+      });
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Stock must be a non-negative whole number.",
       });
     }
 
@@ -434,32 +546,37 @@ export async function createProduct(req, res, next) {
 
     if (!business) {
       return res.status(404).json({
-        message: "Your business profile was not found",
+        success: false,
+        message: "Your business profile was not found.",
       });
     }
 
-    if (business.status !== "approved") {
-      return res.status(403).json({
-        message: "Your business must be approved before adding public products",
-      });
-    }
+    // Owners may prepare listings while their profile is pending.
+    // Public discovery still displays products only from approved businesses.
+
+    const requestedAvailability =
+      body.isAvailable === undefined
+        ? true
+        : body.isAvailable === true ||
+          String(body.isAvailable).toLowerCase() === "true";
 
     const product = await BzProduct.create({
       business: business._id,
       owner: userId,
-      productName: productName.trim(),
-      category,
-      description,
-      price: Number(price),
+      productName: body.productName.trim(),
+      category: body.category || "",
+      description: body.description || "",
+      price,
       stockQuantity: quantity,
-      isAvailable: quantity > 0 && isAvailable !== false,
-      productImage,
-      sku,
+      isAvailable: quantity > 0 && requestedAvailability,
+      productImage: body.productImage || "",
+      sku: body.sku || "",
     });
 
     return res.status(201).json({
-      message: "Product created successfully",
-      product,
+      success: true,
+      message: "Product created successfully.",
+      product: productData(product),
     });
   } catch (error) {
     next(error);
@@ -467,7 +584,7 @@ export async function createProduct(req, res, next) {
 }
 
 // ==========================================
-// 9. GET MY BUSINESS PRODUCTS
+// 10. GET MY BUSINESS PRODUCTS
 // ==========================================
 
 export async function getMyProducts(req, res, next) {
@@ -475,9 +592,10 @@ export async function getMyProducts(req, res, next) {
     const userId = getUserId(req);
     const { businessId } = req.params;
 
-    if (!isValidId(businessId)) {
+    if (!validId(businessId)) {
       return res.status(400).json({
-        message: "Invalid business ID",
+        success: false,
+        message: "Invalid business ID.",
       });
     }
 
@@ -488,7 +606,8 @@ export async function getMyProducts(req, res, next) {
 
     if (!business) {
       return res.status(404).json({
-        message: "Business not found",
+        success: false,
+        message: "Business not found.",
       });
     }
 
@@ -497,23 +616,29 @@ export async function getMyProducts(req, res, next) {
       owner: userId,
     }).sort({ createdAt: -1 });
 
-    return res.json({ products });
+    return res.json({
+      success: true,
+      products: products.map(productData),
+    });
   } catch (error) {
     next(error);
   }
 }
 
 // ==========================================
-// 10. UPDATE PRODUCT
+// 11. UPDATE PRODUCT
 // ==========================================
 
 export async function updateProduct(req, res, next) {
   try {
     const userId = getUserId(req);
+    const { id } = req.params;
+    const body = normalizeProductBody(req.body);
 
-    if (!isValidId(req.params.id)) {
+    if (!validId(id)) {
       return res.status(400).json({
-        message: "Invalid product ID",
+        success: false,
+        message: "Invalid product ID.",
       });
     }
 
@@ -531,14 +656,15 @@ export async function updateProduct(req, res, next) {
     const updates = {};
 
     for (const field of allowedFields) {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
+      if (body[field] !== undefined) {
+        updates[field] = body[field];
       }
     }
 
     if (!Object.keys(updates).length) {
       return res.status(400).json({
-        message: "No valid product fields provided",
+        success: false,
+        message: "No valid product fields provided.",
       });
     }
 
@@ -550,25 +676,24 @@ export async function updateProduct(req, res, next) {
       )
     ) {
       return res.status(400).json({
-        message: "Product name cannot be empty",
+        success: false,
+        message: "Product name cannot be empty.",
       });
     }
 
-    if (
-      updates.price !== undefined &&
-      (
-        updates.price === "" ||
-        !Number.isFinite(Number(updates.price)) ||
-        Number(updates.price) < 0
-      )
-    ) {
-      return res.status(400).json({
-        message: "Invalid product price",
-      });
+    if (updates.productName !== undefined) {
+      updates.productName = updates.productName.trim();
     }
 
     if (updates.price !== undefined) {
       updates.price = Number(updates.price);
+
+      if (!Number.isFinite(updates.price) || updates.price < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid product price.",
+        });
+      }
     }
 
     if (updates.stockQuantity !== undefined) {
@@ -579,47 +704,47 @@ export async function updateProduct(req, res, next) {
         updates.stockQuantity < 0
       ) {
         return res.status(400).json({
-          message: "Invalid stock quantity",
+          success: false,
+          message: "Invalid stock quantity.",
         });
       }
     }
 
-    if (
-      updates.isAvailable !== undefined &&
-      typeof updates.isAvailable !== "boolean"
-    ) {
-      return res.status(400).json({
-        message: "Availability must be true or false",
-      });
+    if (updates.isAvailable !== undefined) {
+      updates.isAvailable =
+        updates.isAvailable === true ||
+        String(updates.isAvailable).toLowerCase() === "true";
     }
 
-    // Load the existing product so save middleware runs.
     const product = await BzProduct.findOne({
-      _id: req.params.id,
+      _id: id,
       owner: userId,
     });
 
     if (!product) {
       return res.status(404).json({
-        message: "Product not found",
+        success: false,
+        message: "Product not found.",
       });
     }
 
     Object.assign(product, updates);
 
-    // Automatically synchronize availability with stock.
-    if (product.stockQuantity === 0) {
+    if (product.stockQuantity <= 0) {
       product.isAvailable = false;
-    } else if (updates.stockQuantity !== undefined &&
-               updates.isAvailable === undefined) {
+    } else if (
+      updates.stockQuantity !== undefined &&
+      updates.isAvailable === undefined
+    ) {
       product.isAvailable = true;
     }
 
     await product.save();
 
     return res.json({
-      message: "Product updated successfully",
-      product,
+      success: true,
+      message: "Product updated successfully.",
+      product: productData(product),
     });
   } catch (error) {
     next(error);
@@ -627,32 +752,36 @@ export async function updateProduct(req, res, next) {
 }
 
 // ==========================================
-// 11. DELETE PRODUCT
+// 12. DELETE PRODUCT
 // ==========================================
 
 export async function deleteProduct(req, res, next) {
   try {
     const userId = getUserId(req);
+    const { id } = req.params;
 
-    if (!isValidId(req.params.id)) {
+    if (!validId(id)) {
       return res.status(400).json({
-        message: "Invalid product ID",
+        success: false,
+        message: "Invalid product ID.",
       });
     }
 
     const product = await BzProduct.findOneAndDelete({
-      _id: req.params.id,
+      _id: id,
       owner: userId,
     });
 
     if (!product) {
       return res.status(404).json({
-        message: "Product not found",
+        success: false,
+        message: "Product not found.",
       });
     }
 
     return res.json({
-      message: "Product deleted successfully",
+      success: true,
+      message: "Product deleted successfully.",
     });
   } catch (error) {
     next(error);
@@ -660,12 +789,16 @@ export async function deleteProduct(req, res, next) {
 }
 
 // ==========================================
-// 12. GET PUBLIC PRODUCTS
+// 13. GET PUBLIC PRODUCTS
 // ==========================================
 
 export async function getPublicProducts(req, res, next) {
   try {
-    const { businessId, category, search } = req.query;
+    const {
+      businessId,
+      category,
+      search,
+    } = req.query;
 
     const filter = {
       isAvailable: true,
@@ -673,9 +806,10 @@ export async function getPublicProducts(req, res, next) {
     };
 
     if (businessId) {
-      if (!isValidId(businessId)) {
+      if (!validId(businessId)) {
         return res.status(400).json({
-          message: "Invalid business ID",
+          success: false,
+          message: "Invalid business ID.",
         });
       }
 
@@ -683,25 +817,19 @@ export async function getPublicProducts(req, res, next) {
     }
 
     if (category) {
-      filter.category = category;
+      filter.category = {
+        $regex: escapeRegex(category),
+        $options: "i",
+      };
     }
 
     if (search) {
-      const safeSearch = escapeRegex(search);
+      const regex = new RegExp(escapeRegex(search), "i");
 
       filter.$or = [
-        {
-          productName: {
-            $regex: safeSearch,
-            $options: "i",
-          },
-        },
-        {
-          description: {
-            $regex: safeSearch,
-            $options: "i",
-          },
-        },
+        { productName: regex },
+        { description: regex },
+        { category: regex },
       ];
     }
 
@@ -709,15 +837,17 @@ export async function getPublicProducts(req, res, next) {
       .populate({
         path: "business",
         match: { status: "approved" },
-        select: "businessName category logo address contact",
+        select: "businessName category logo address contact averageRating ratingCount",
       })
       .sort({ createdAt: -1 });
 
-    const availableProducts = products.filter(
-      (product) => product.business !== null
-    );
+    const availableProducts = products
+      .filter((product) => product.business)
+      .map(productData);
 
     return res.json({
+      success: true,
+      count: availableProducts.length,
       products: availableProducts,
     });
   } catch (error) {
