@@ -32,20 +32,24 @@ export default function StudySection() {
   else if (/^\/topics\/[^/]+$/.test(route.path)) page = <TopicDetail id={route.path.split("/")[2]} />;
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-kd-ink">
+    <div className="min-h-screen overflow-x-hidden bg-neutral-50 text-kd-ink">
       <header className="sticky top-0 z-10 border-b border-kd-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <a href="/dashboard" className="rounded-full border border-kd-line px-3 py-1.5 text-xs font-semibold text-kd-mute hover:text-kd-ink">← Dashboard</a>
-            <a href="#/" className="text-lg font-bold tracking-tight">Study <span className="text-indigo-600">Section</span></a>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <a href="/dashboard" className="whitespace-nowrap rounded-full border border-kd-line px-2.5 py-1 text-xs font-semibold text-kd-mute hover:text-kd-ink">
+              ← Dashboard
+            </a>
+            <a href="#/" className="whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
+              Study <span className="text-indigo-600">Section</span>
+            </a>
           </div>
-          <nav className="flex items-center gap-2 text-sm font-medium">
-            <a href="#/" className="rounded-lg px-3 py-1.5 hover:bg-neutral-100">Browse</a>
-            <a href="#/resolved" className="rounded-lg px-3 py-1.5 hover:bg-neutral-100">Resolved</a>
-            <a href="#/resources" className="rounded-lg px-3 py-1.5 hover:bg-neutral-100">Resources</a>
-            <a href="#/new" className="rounded-full bg-indigo-600 px-4 py-1.5 font-semibold text-white hover:bg-indigo-700">+ Post</a>
-            <span className="hidden text-xs text-kd-mute sm:inline">{auth.user?.name}</span>
-            <button type="button" onClick={() => { clearStudyAuth(); window.location.assign("/login"); }} className="rounded-full border border-kd-line px-3 py-1.5 text-xs font-semibold hover:bg-neutral-100">
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium sm:gap-2 sm:text-sm">
+            <a href="#/" className="whitespace-nowrap rounded-lg px-2 py-1 hover:bg-neutral-100 sm:px-3 sm:py-1.5">Browse</a>
+            <a href="#/resolved" className="whitespace-nowrap rounded-lg px-2 py-1 hover:bg-neutral-100 sm:px-3 sm:py-1.5">Resolved</a>
+            <a href="#/resources" className="whitespace-nowrap rounded-lg px-2 py-1 hover:bg-neutral-100 sm:px-3 sm:py-1.5">Resources</a>
+            <a href="#/new" className="whitespace-nowrap rounded-full bg-indigo-600 px-3 py-1 font-semibold text-white hover:bg-indigo-700 sm:px-4 sm:py-1.5">+ Post</a>
+            <span className="hidden text-xs text-kd-mute md:inline">{auth.user?.name}</span>
+            <button type="button" onClick={() => { clearStudyAuth(); window.location.assign("/login"); }} className="whitespace-nowrap rounded-full border border-kd-line px-2.5 py-1 text-xs font-semibold hover:bg-neutral-100 sm:px-3 sm:py-1.5">
               Logout
             </button>
           </nav>
