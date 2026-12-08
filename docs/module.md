@@ -237,17 +237,17 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 **Owner:** Talha Ali  **Purpose:** academic help, consultation, and paid/unpaid requests. Features below are copied from Assignment 01; mark `[-]` with a reason for anything you cut.
 
 ### Module 1: Topic Posting, Browsing & Resolved Library
-- [ ] 1. Post a topic (title, description, course, tags, urgency, attachments), optionally anonymous (visible to moderators only), as Unpaid or Paid (built; live E2E test pending Node.js)
-- [ ] 2. Paid request: set a budget; restrict helpers by minimum trust rating (tag restriction removed per section decision; built, live E2E test pending)
-- [ ] 3. Browse topics and resolved answers; keyword search; filter by course, category, tag, request type, status (Open, In progress, Resolved, Closed) (built; live E2E test pending)
-- [ ] 4. Suggest similar resolved topics while typing a title (keyword and tag matching, no AI) (built; live E2E test pending)
-- [ ] 5. Bookmark topics; open curated resources (notes, past questions) (built with admin resource management & `SEED_ST` seed; live E2E test pending)
+- [x] 1. Post a topic (title, description, course, tags, urgency, attachments), optionally anonymous (visible to moderators only), as Unpaid or Paid (live E2E verified via `/study` and `My topics`)
+- [ ] 2. Paid request: set a budget; restrict helpers by minimum trust rating (tag restriction removed per section decision; built & unit-tested, paid `minTrust` browser modal rejection pending manual check)
+- [x] 3. Browse topics and resolved answers; keyword search; filter by course, category, tag, request type, status (Open, In progress, Resolved, Closed) (live E2E verified)
+- [x] 4. Suggest similar resolved topics while typing a title (keyword and tag matching, no AI) (live E2E verified with `"Dijkstra"`)
+- [x] 5. Bookmark topics; open curated resources (notes, past questions) (live E2E verified with bookmark toggle & `SEED_ST` resources)
 
 ### Module 2: Answers, Helper Claims, Best Answer & Trust Rating
-- [ ] 1. "I can help" claim on a topic (helpers can apply on any Paid or Unpaid topic; poster views applicants and accepts one helper; in Paid only the accepted helper can answer; in Unpaid anyone can answer until one helper is accepted, after which only the accepted helper can answer)
-- [ ] 2. Post answers (text, code, files, links); upvote useful answers (built with edit/delete/upvote; live E2E test pending)
-- [ ] 3. Seeker marks one best answer: topic resolves; reputation points and badges (accepted answers only) (built; live E2E test pending)
-- [ ] 4. Trust score 0-100 with labels (New, Building, Trusted, Highly Trusted) and breakdown; mutual rating after a completed request, one per request (built; live E2E test pending)
+- [x] 1. "I can help" claim on a topic (helpers can apply on any Paid or Unpaid topic; poster views applicants and accepts one helper; in Paid only the accepted helper can answer; in Unpaid anyone can answer until one helper is accepted, after which only the accepted helper can answer) (live E2E verified including `My topics` -> `Accepted to help`)
+- [x] 2. Post answers (text, code, files, links); upvote useful answers (live E2E verified: answer + code + upvote)
+- [x] 3. Seeker marks one best answer: topic resolves; reputation points and badges (accepted answers only) (live E2E verified via `Mark best`)
+- [x] 4. Trust score 0-100 with labels (New, Building, Trusted, Highly Trusted) and breakdown; mutual rating after a completed request, one per request (live E2E verified with 5-star rating)
 
 ### Module 3: Quotes, Escrow, Wallet & Disputes; Private Consultation, Booking & Notifications
 - [ ] Quotes: helpers send price and message; seeker compares and accepts one (others close; topic becomes Assigned)
@@ -303,22 +303,23 @@ Packages added: none.
 |---|---|
 | Courses, categories, urgencies, statuses, trust labels | `backend/sections/study/config/constants.js`, `client/src/sections/study/utils.js` |
 | Dedicated Study SSLCOMMERZ settings | `backend/sections/study/config/payment-settings.js` |
-| Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseFilters.jsx`, `components/TopicPreviewCard.jsx`, `components/TopicSidebar.jsx` |
-| Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/ResolvedLibrary.jsx` |
+| Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseSearchBar.jsx`, `components/BrowseFilters.jsx`, `components/TopicPreviewCard.jsx`, `components/TopicSidebar.jsx` |
+| Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/TopicDetailsFields.jsx`, `components/ResolvedLibrary.jsx` |
 | Curated notes and past questions | `models/resource.model.js`, `controllers/resource.controller.js`, `routes/resource.routes.js`, `components/Resources.jsx` |
 | Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `controllers/answer-actions.controller.js`, `components/TopicApplicants.jsx`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
 | Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx` |
 | Study profile stats and bookmarks | `models/profile.model.js`, `utils/profile.js` |
-| Study API calls and section mounts | `client/src/sections/study/api.js`, `backend/sections/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx` |
+| Study API calls, Postman, and section mounts | `client/src/sections/study/api.js`, `backend/sections/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx`, `docs/study/postman/study.postman_collection.json` |
 
 ### Known issues and open decisions
 - Per `docs/instruction.md`, `module 1/` was adapted into `backend/sections/study/` and `client/src/sections/study/` using existing shared auth, shared MongoDB, `St`/`st_` prefixes, one React component per file, and zero new npm packages.
 - Unpaid topics allow any non-owner to apply to help and allow everyone (except owner) to answer until the poster accepts one applicant, after which only the accepted helper can answer. Paid topics allow only one accepted applicant (checking `minTrust`) to answer.
 - Helper tag restriction on paid requests was removed per section owner decision; `minTrust` remains enforced.
-- Live E2E server/UI verification and `node --test` / `vite build` are pending Node.js availability on this machine.
+- Remaining manual verification: mobile `390x844` header wrap re-check after the `index.jsx` fix, server-restart UI reload check, Paid `minTrust` browser rejection modal check (automated follow-up hit subagent quota `429`), and Postman / MongoDB Atlas GUI screenshots if required by the team.
 
 ### Changelog (newest first)
 ```text
+2026-12-08 | Talha | Added docs/study/postman/study.postman_collection.json, split PostTopic/Browse into TopicDetailsFields.jsx and BrowseSearchBar.jsx (<=150L), fixed mobile header wrap in index.jsx, and updated Module 1/2 E2E verification status
 2026-12-08 | Talha | Split Study controllers/components to <=150 lines, removed nested ternaries, and added docs/study/README.md per docs/instruction.md
 2026-12-08 | Talha | Included accepted-to-help topics in My topics and added Accepted to help badge on topic cards
 2026-12-08 | Talha | Updated Paid/Unpaid helper application and single-helper selection rules with inline poster applicant picker on TopicDetail

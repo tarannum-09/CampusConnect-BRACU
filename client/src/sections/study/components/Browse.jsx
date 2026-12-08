@@ -4,13 +4,13 @@ import { studyApi } from "../api";
 import { STATUSES, splitList, stBtnGhost, stBtnSm, stChip, studyHref } from "../utils";
 import ApplyModal from "./ApplyModal";
 import BrowseFilters from "./BrowseFilters";
+import BrowseSearchBar from "./BrowseSearchBar";
 import MyTrustCard from "./MyTrustCard";
 import PostCta from "./PostCta";
 import { Breadcrumb, Empty, ErrorBox, Notice, Spinner } from "./shared";
 import StudyTabs from "./StudyTabs";
 import TopicCard from "./TopicCard";
 
-const SORTS = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }, { value: "most_answers", label: "Most answers" }, { value: "relevance", label: "Best match" }];
 const TAB_INFO = {
   all: { title: "Study Section", sub: "Ask, answer and get help across your courses." },
   bookmarks: { title: "Bookmarks", sub: "Topics you saved to come back to." },
@@ -122,27 +122,7 @@ export default function Browse({ query }) {
 
         <section className="min-w-0">
           <StudyTabs active={tab} refreshKey={refreshKey} />
-          {tab === "all" && (
-            <>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <label className="flex flex-1 items-center gap-2.5 rounded-xl border border-kd-line bg-white px-3.5 py-2.5 focus-within:border-indigo-600">
-                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search titles, descriptions, tags & courses" className="w-full bg-transparent text-sm outline-none" />
-                  {search && <button type="button" onClick={() => setSearch("")} className="text-xs font-semibold text-kd-mute">✕</button>}
-                </label>
-                <label className="flex items-center gap-1 rounded-xl border border-kd-line bg-white px-3 text-sm">
-                  <span className="text-kd-mute">Sort:</span>
-                  <select value={sort} onChange={(e) => update({ sort: e.target.value })} className="bg-transparent py-2.5 font-semibold outline-none">
-                    {SORTS.filter((s) => s.value !== "relevance" || q).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                  </select>
-                </label>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                {activeChips.map((chip) => <button key={chip.label} type="button" onClick={chip.remove} className={`${stChip} border border-kd-line bg-white py-1`}>{chip.label} ✕</button>)}
-                <span className="ml-auto text-kd-mute">{!loading && `Showing ${data.topics.length} of ${data.total} topics`}</span>
-              </div>
-            </>
-          )}
-
+          {tab === "all" && <BrowseSearchBar search={search} onSearchChange={setSearch} sort={sort} q={q} activeChips={activeChips} loading={loading} shown={data.topics.length} total={data.total} onSortChange={(v) => update({ sort: v })} />}
           {notice && <Notice className="mt-4">{notice} <button type="button" onClick={() => setNotice(null)} className="ml-1 font-semibold underline">Dismiss</button></Notice>}
           <ErrorBox error={error} className="mt-4" />
           <div className="mt-4 space-y-4">
@@ -150,7 +130,6 @@ export default function Browse({ query }) {
             {!loading && data.topics.length === 0 && <Empty title="No topics found">{activeChips.length > 0 || q ? "Try clearing a filter." : "Post the first topic."}</Empty>}
             {!loading && data.topics.map((t) => <TopicCard key={t._id} topic={t} onBookmark={onBookmark} onApply={setApplyTo} />)}
           </div>
-
           {tab === "all" && data.pages > 1 && (
             <div className="mt-6 flex items-center justify-center gap-3 text-sm">
               <button type="button" disabled={page <= 1} onClick={() => update({ page: page - 1 }, true)} className={`${stBtnGhost} ${stBtnSm}`}>Previous</button>

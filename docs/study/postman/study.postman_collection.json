@@ -1,0 +1,296 @@
+{
+  "info": {
+    "name": "CampusConnect - Study Section (st)",
+    "_postman_id": "st-campusconnect-collection",
+    "description": "Postman collection for Study Section Modules 1 and 2 (/api/study).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:1798" },
+    { "key": "token", "value": "" },
+    { "key": "helperToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "topicId", "value": "" },
+    { "key": "paidTopicId", "value": "" },
+    { "key": "appId", "value": "" },
+    { "key": "answerId", "value": "" },
+    { "key": "resourceId", "value": "" },
+    { "key": "helperId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Auth - Demo Student 1 Login (Seeker)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/demo-login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"demo1@g.bracu.ac.bd\",\n  \"password\": \"demo1@123\"\n}" }
+      }
+    },
+    {
+      "name": "0b. Auth - Demo Student 2 Login (Helper)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/demo-login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"demo2@gmail.com\",\n  \"password\": \"demo@123\"\n}" }
+      }
+    },
+    {
+      "name": "0c. Auth - Campus Admin Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"campusconnectbracu@gmail.com\",\n  \"password\": \"admin@123\"\n}" }
+      }
+    },
+    {
+      "name": "1. Topics - Create Unpaid Anonymous Topic",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"How to detect negative cycles in Bellman-Ford?\",\n  \"description\": \"I do V-1 relaxations, how does the V-th pass prove a negative cycle?\",\n  \"course\": \"CSE221\",\n  \"category\": \"Concept\",\n  \"tags\": [\"graphs\", \"bellman-ford\"],\n  \"urgency\": \"This week\",\n  \"attachments\": [{ \"name\": \"Notes\", \"url\": \"https://example.com/notes.pdf\" }],\n  \"anonymous\": true,\n  \"requestType\": \"Unpaid\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Topics - Create Paid Topic (minTrust Check)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"CSE370 Normalization & ER walkthrough\",\n  \"description\": \"Need help verifying BCNF decomposition before quiz.\",\n  \"course\": \"CSE370\",\n  \"category\": \"Exam prep\",\n  \"tags\": [\"normalization\", \"bcnf\"],\n  \"urgency\": \"Urgent\",\n  \"requestType\": \"Paid\",\n  \"budget\": 500,\n  \"minTrust\": 25\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Topics - Browse, Search & Filter",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics?q=Bellman&course=CSE221&category=Concept&status=Open,In%20progress&sort=newest"
+      }
+    },
+    {
+      "name": "4. Topics - Similar Resolved Suggestions (Non-AI)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/similar?q=Dijkstra"
+      }
+    },
+    {
+      "name": "5. Topics - Get Topic Detail",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{helperToken}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}"
+      }
+    },
+    {
+      "name": "6. Topics - Edit Own Topic",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"urgency\": \"Urgent\"\n}" }
+      }
+    },
+    {
+      "name": "7. Bookmarks - Toggle & List Bookmarks",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/bookmark"
+      }
+    },
+    {
+      "name": "7b. Bookmarks - Get My Bookmarks",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/bookmarks"
+      }
+    },
+    {
+      "name": "8. Topics - My Topics (Posted + Accepted)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{helperToken}}" }],
+        "url": "{{baseUrl}}/api/study/topics/mine"
+      }
+    },
+    {
+      "name": "9. Library - Resolved Topics",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/resolved?sort=upvotes"
+      }
+    },
+    {
+      "name": "10. Resources - List Curated Notes & Past Questions",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/resources?course=CSE221&type=Notes"
+      }
+    },
+    {
+      "name": "10b. Resources - Add Curated Resource (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/api/study/resources",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"CSE221 Dynamic Programming Cheat Sheet\",\n  \"course\": \"CSE221\",\n  \"resourceType\": \"Notes\",\n  \"semester\": \"Fall 2026\",\n  \"url\": \"https://example.com/dp-notes.pdf\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10c. Resources - Delete Curated Resource (Admin)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/api/study/resources/{{resourceId}}"
+      }
+    },
+    {
+      "name": "11. Applications - Apply to Help (I Can Help)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{helperToken}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/apply",
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"I can walk through the V-th iteration proof.\"\n}" }
+      }
+    },
+    {
+      "name": "12. Applications - List Applicants (Poster Only)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/applicants"
+      }
+    },
+    {
+      "name": "13. Applications - Accept Single Helper",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/applicants/{{appId}}/select"
+      }
+    },
+    {
+      "name": "14. Claim - Claim Topic",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{helperToken}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/claim"
+      }
+    },
+    {
+      "name": "15. Answers - Post Answer (Text, Code, Files, Links)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{helperToken}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/answers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"Any shortest simple path has at most V-1 edges, so a V-th relaxation means a negative cycle exists.\",\n  \"code\": \"for (const [u, v, w] of edges) if (dist[u] + w < dist[v]) hasCycle = true;\",\n  \"files\": [{ \"name\": \"Trace PDF\", \"url\": \"https://example.com/trace.pdf\" }],\n  \"links\": [\"https://cp-algorithms.com/graph/bellman_ford.html\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "16. Answers - List & Edit Answer",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/answers"
+      }
+    },
+    {
+      "name": "16b. Answers - Edit Own Answer",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{helperToken}}" }],
+        "url": "{{baseUrl}}/api/study/answers/{{answerId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"body\": \"Any simple path has at most V-1 edges; relaxing on pass V proves a negative-weight cycle.\"\n}" }
+      }
+    },
+    {
+      "name": "17. Answers - Upvote Toggle",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/answers/{{answerId}}/upvote"
+      }
+    },
+    {
+      "name": "18. Answers - Mark Best Answer (Resolve + Award Points/Badges)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/answers/{{answerId}}/best"
+      }
+    },
+    {
+      "name": "19. Ratings - Submit Mutual Rating (1-5)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/ratings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 5,\n  \"tags\": [\"Clear explanation\", \"Correct\"],\n  \"comment\": \"Very clear proof!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "19b. Ratings - Get Topic Ratings",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{topicId}}/ratings"
+      }
+    },
+    {
+      "name": "20. Trust - Get User Trust Score & Breakdown",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/users/{{helperId}}/trust"
+      }
+    },
+    {
+      "name": "20b. Trust - Get User Received Ratings",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/users/{{helperId}}/ratings"
+      }
+    },
+    {
+      "name": "21. Answers - Delete Non-Best Answer",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{helperToken}}" }],
+        "url": "{{baseUrl}}/api/study/answers/{{answerId}}"
+      }
+    },
+    {
+      "name": "22. Topics - Delete Non-Resolved Topic",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/study/topics/{{paidTopicId}}"
+      }
+    }
+  ]
+}
