@@ -34,6 +34,14 @@ export default function PostDetailModal({ postId, currentUserId, onClose, onOpen
     if (postId) loadDetails();
   }, [postId]);
 
+  useEffect(() => {
+    if (!postId || !post || (!post.isPoster && !post.isAccepted)) return undefined;
+    const timer = window.setInterval(() => {
+      mmApi.messages(postId).then(setMessages).catch(() => {});
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [postId, post?.isPoster, post?.isAccepted]);
+
   // This function wraps modal actions, reloads details, and notifies the parent list.
   async function runAction(task, successMessage) {
     try {
@@ -203,6 +211,7 @@ export default function PostDetailModal({ postId, currentUserId, onClose, onOpen
               <MatchChatBox
                 messages={messages}
                 onSend={(text) => runAction(() => mmApi.sendMessage(post._id, text), "")}
+                onRefresh={() => mmApi.messages(post._id).then(setMessages).catch((err) => onError(err.message))}
               />
             )}
 
