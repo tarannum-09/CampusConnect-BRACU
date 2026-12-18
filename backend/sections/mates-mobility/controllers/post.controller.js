@@ -9,7 +9,7 @@ import {
 import { MmJoinRequest } from "../models/join-request.model.js";
 import { MmPost } from "../models/post.model.js";
 import { MmProfile } from "../models/profile.model.js";
-import { checkNotSuspended, cleanText, formatPostForViewer, isAdminUser, isValidId } from "./helpers.js";
+import { checkNotSuspended, cleanText, formatPostForViewer, isValidId } from "./helpers.js";
 
 // ===== FEATURE: MM post validation helper - START =====
 // This function validates and cleans mate request fields before saving.
@@ -107,10 +107,7 @@ export async function getPosts(req, res) {
   const filter = {};
   const now = new Date();
 
-  if (scope === "admin") {
-    if (!isAdminUser(req.user)) return res.status(403).json({ message: "Admin access required" });
-    filter.status = { $ne: "Removed" };
-  } else if (scope === "mine") {
+  if (scope === "mine") {
     filter.posterId = req.user.id;
     filter.status = { $ne: "Removed" };
   } else if (scope === "joined") {

@@ -7,7 +7,6 @@ import StudySection from "./sections/study/index";
 import MatesMobility from "./sections/mates-mobility/index";
 import { getAuth } from "./shared/authApi";
 import BusinessSection from "./sections/business/index.jsx";
-import CampusNavigation from "./shared/CampusNavigation";
 
 export default function App() {
   const path = window.location.pathname;
@@ -15,41 +14,38 @@ export default function App() {
 
   if (path === "/login") return <AuthPage mode="login" />;
   if (path === "/register") return <AuthPage mode="register" />;
-  if (path === "/campus-admin") return <><CampusNavigation path={path} /><CampusAdmin /></>;
+  if (path === "/campus-admin") return <CampusAdmin />;
   if (path.startsWith("/study")) {
     if (!auth.token) {
       window.location.replace("/login");
       return null;
     }
-    return <><CampusNavigation path={path} /><StudySection /></>;
+    return <StudySection />;
   }
   if (path.startsWith("/mates-mobility")) {
     if (!auth.token) {
       window.location.replace("/login");
       return null;
     }
-    return <><CampusNavigation path={path} /><MatesMobility /></>;
+    return <MatesMobility />;
   }
   if (path === "/business") {
     if (!auth.token) {
       window.location.replace("/login");
       return null;
     }
-    const canManageBusiness =
-      auth.user?.role === "campus_admin" ||
-      (auth.user?.role === "admin" && auth.user?.section === "business");
-    return <><CampusNavigation path={path} /><BusinessSection auth={auth} isAdmin={canManageBusiness} /></>;
+    return <BusinessSection auth={auth} />;
   }
   if (path.startsWith("/khabar-dabar")) {
     if (!auth.token) {
       window.location.replace("/login");
       return null;
     }
-    return <><CampusNavigation path={path} /><KhabarDabar /></>;
+    return <KhabarDabar />;
   }
   if (!auth.token) {
     window.location.replace("/login");
     return null;
   }
-  return <><CampusNavigation path={path} /><Dashboard /></>;
+  return <Dashboard />;
 }

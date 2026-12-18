@@ -1,7 +1,7 @@
 // This component renders the private match group chat for accepted Mates & Mobility participants.
 import { useState } from "react";
 
-export default function MatchChatBox({ messages, onSend, onRefresh }) {
+export default function MatchChatBox({ messages, onSend }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -20,14 +20,7 @@ export default function MatchChatBox({ messages, onSend, onRefresh }) {
 
   return (
     <div className="space-y-3 rounded-2xl border border-kd-line bg-neutral-50 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-bold">Private Match Group Chat</h4>
-        {onRefresh && (
-          <button type="button" onClick={onRefresh} className="rounded-full border border-kd-line bg-white px-3 py-1 text-[11px] font-semibold">
-            Refresh
-          </button>
-        )}
-      </div>
+      <h4 className="text-sm font-bold">Private Match Group Chat</h4>
       <div className="max-h-52 space-y-2 overflow-y-auto rounded-xl border border-kd-line bg-white p-3">
         {messages.length === 0 && <p className="text-xs text-kd-mute">No messages yet. Say hello to coordinate your meetup.</p>}
         {messages.map((msg) => (

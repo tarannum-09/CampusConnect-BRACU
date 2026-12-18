@@ -214,24 +214,6 @@ const login = (body) =>
 const pendingAdmins = () =>
   request("/auth/admins/pending");
 
-const getKdOrders = () =>
-  request("/khabar-dabar/orders");
-
-const getStudyTopics = (params = {}) =>
-  request(`/study/topics${makeQuery(params)}`);
-
-const getMatesAdminPosts = () =>
-  request(`/mates-mobility/posts${makeQuery({ scope: "admin" })}`);
-
-const getMatesReports = () =>
-  request("/mates-mobility/reports");
-
-const resolveMatesReport = (id, body) =>
-  request(`/mates-mobility/reports/${encodeURIComponent(id)}/resolve`, {
-    method: "PATCH",
-    body,
-  });
-
 const approveAdmin = (id) =>
   request(`/auth/admins/${encodeURIComponent(id)}/approve`, {
     method: "PATCH",
@@ -406,11 +388,6 @@ export const authApi = {
   registerAdmin,
   login,
   pendingAdmins,
-  getKdOrders,
-  getStudyTopics,
-  getMatesAdminPosts,
-  getMatesReports,
-  resolveMatesReport,
   approveAdmin,
   rejectAdmin,
 
