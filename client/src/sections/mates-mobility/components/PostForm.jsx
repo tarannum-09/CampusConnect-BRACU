@@ -142,14 +142,6 @@ export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
           <input id="mm-places-input" className={inputCls} placeholder={hints.destPlaceholder} value={form.destinationPlace} onChange={(e) => setForm({ ...form, destinationPlace: e.target.value })} />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Map Latitude</span>
-          <input type="number" step="any" className={inputCls} value={form.lat} onChange={(e) => setForm({ ...form, lat: e.target.value })} />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium">Map Longitude</span>
-          <input type="number" step="any" className={inputCls} value={form.lng} onChange={(e) => setForm({ ...form, lng: e.target.value })} />
-        </label>
-        <label className="block text-sm">
           <span className="mb-1 block font-medium">Date</span>
           <input type="date" className={inputCls} value={form.eventDate} onChange={(e) => setForm({ ...form, eventDate: e.target.value })} required />
         </label>

@@ -42,56 +42,90 @@ export function kmBetween(lat1, lng1, lat2, lng2) {
   return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
+// This function converts "HH:MM" time text into minutes from midnight.
+function toMinutes(timeText) {
+  if (!timeText || !/^\d{2}:\d{2}/.test(String(timeText))) return null;
+  const [hh, mm] = String(timeText).slice(0, 5).split(":").map(Number);
+  return Number.isFinite(hh) && Number.isFinite(mm) ? hh * 60 + mm : null;
+}
+
 // This function calculates a plain rule-based match score (0-100) without AI.
 export function computeMatchScore(profile, post) {
-  if (!profile) return { score: 50, reasons: ["Complete your MM profile for exact match scoring"] };
+  if (!profile) return { score: 0, reasons: ["Save your Profile tab to calculate match score"] };
   let score = 0;
   const reasons = [];
 
-  if (profile.preferredArea && post.area && profile.preferredArea.toLowerCase() === post.area.toLowerCase()) {
-    score += 30;
-    reasons.push("Same area (+30)");
-  } else {
-    score += 10;
-  }
-
-  if (post.category === "Roommate") {
+  // 1. Area match (25 pts): exact area = 25, within 4 km = 12.
+  const userCoords = findAreaCoords(profile.preferredArea);
+  const sameArea =
+    profile.preferredArea &&
+    post.area &&
+    profile.preferredArea.trim().toLowerCase() === post.area.trim().toLowerCase();
+  const km = userCoords ? kmBetween(userCoords.lat, userCoords.lng, post.lat, post.lng) : null;
+  if (sameArea) {
     score += 25;
-    reasons.push("TARC room (+25)");
-  } else if (Number.isFinite(Number(profile.maxBudget)) && Number(profile.maxBudget) > 0) {
-    if (Number(post.budget || 0) <= Number(profile.maxBudget)) {
-      score += 25;
-      reasons.push("Within budget (+25)");
+    reasons.push("Same area (+25)");
+  } else if (km !== null && km <= 4) {
+    score += 12;
+    reasons.push("Nearby area (+12)");
+  }
+
+  // 2. Time match (15 pts): within 60 min = 15, within 180 min = 7.
+  const userMin = toMinutes(profile.preferredTime);
+  const postMin = toMinutes(post.eventTime);
+  if (userMin !== null && postMin !== null) {
+    const diff = Math.abs(userMin - postMin);
+    if (diff <= 60) {
+      score += 15;
+      reasons.push("Time aligns (+15)");
+    } else if (diff <= 180) {
+      score += 7;
+      reasons.push("Close time (+7)");
     }
-  } else {
-    score += 15;
   }
 
-  if (post.genderPreference === "Any" || !profile.gender || profile.gender === post.genderPreference) {
-    score += 15;
-    reasons.push("Gender preference fits (+15)");
+  // 3. Budget match (20 pts): TARC Roommate has no budget = 20; otherwise compare against maxBudget.
+  if (post.category === "Roommate") {
+    score += 20;
+    reasons.push("TARC room (+20)");
+  } else if (Number.isFinite(Number(profile.maxBudget)) && Number(profile.maxBudget) > 0) {
+    const postBudget = Number(post.budget || 0);
+    const maxBudget = Number(profile.maxBudget);
+    if (postBudget <= maxBudget) {
+      score += 20;
+      reasons.push("Within budget (+20)");
+    } else if (postBudget <= maxBudget * 1.2) {
+      score += 8;
+      reasons.push("Near budget (+8)");
+    }
   }
 
-  if (!post.department || (profile.department && profile.department.toLowerCase() === post.department.toLowerCase())) {
+  // 4. Gender preference (15 pts).
+  if (post.genderPreference === "Any" || (profile.gender && profile.gender === post.genderPreference)) {
+    score += 15;
+    reasons.push("Gender fits (+15)");
+  }
+
+  // 5. Department preference (10 pts).
+  if (!post.department || (profile.department && profile.department.trim().toLowerCase() === post.department.trim().toLowerCase())) {
     score += 10;
     reasons.push("Department fits (+10)");
   }
 
-  if (profile.preferredTime && post.eventTime && profile.preferredTime.slice(0, 2) === post.eventTime.slice(0, 2)) {
-    score += 10;
-    reasons.push("Time aligns (+10)");
-  } else {
-    score += 5;
+  // 6. Habits alignment (15 pts total: smoking 5, sleepSchedule 5, cleanliness 5).
+  let habitScore = 0;
+  if (!post.habits?.smoking || post.habits.smoking === "Any" || post.habits.smoking === profile.habits?.smoking) {
+    habitScore += 5;
   }
-
-  const habitMatch =
-    !post.habits?.smoking ||
-    !profile.habits?.smoking ||
-    post.habits.smoking === "Any" ||
-    post.habits.smoking === profile.habits.smoking;
-  if (habitMatch) {
-    score += 10;
-    reasons.push("Habits align (+10)");
+  if (!post.habits?.sleepSchedule || post.habits.sleepSchedule === "Flexible" || post.habits.sleepSchedule === profile.habits?.sleepSchedule) {
+    habitScore += 5;
+  }
+  if (!post.habits?.cleanliness || post.habits.cleanliness === "Moderate" || post.habits.cleanliness === profile.habits?.cleanliness) {
+    habitScore += 5;
+  }
+  if (habitScore > 0) {
+    score += habitScore;
+    reasons.push(`Habits align (+${habitScore})`);
   }
 
   return { score: Math.min(100, score), reasons };

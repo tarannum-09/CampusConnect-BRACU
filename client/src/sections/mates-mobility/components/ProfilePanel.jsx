@@ -11,7 +11,7 @@ export default function ProfilePanel({ profile, areas, onSave }) {
     department: profile?.department || "",
     preferredArea: profile?.preferredArea || "BRACU Merul Badda",
     maxBudget: profile?.maxBudget ?? 500,
-    preferredTime: profile?.preferredTime || "09:00",
+    preferredTime: profile?.preferredTime || "",
     smoking: profile?.habits?.smoking || "Non-smoker",
     sleepSchedule: profile?.habits?.sleepSchedule || "Flexible",
     cleanliness: profile?.habits?.cleanliness || "Moderate",
