@@ -39,8 +39,8 @@ export default function PostCard({ post, onOpen, onOpenProfile, onEdit, onClose,
             <dd className="font-semibold">{post.eventDate} · {post.eventTime}</dd>
           </div>
           <div>
-            <dt className="text-kd-mute">Budget</dt>
-            <dd className="font-semibold">{post.budget} Tk</dd>
+            <dt className="text-kd-mute">{post.category === "Roommate" ? "Room Type" : "Budget"}</dt>
+            <dd className="font-semibold">{post.category === "Roommate" ? "TARC / 4-member" : `${post.budget} Tk`}</dd>
           </div>
           <div>
             <dt className="text-kd-mute">Seats left</dt>

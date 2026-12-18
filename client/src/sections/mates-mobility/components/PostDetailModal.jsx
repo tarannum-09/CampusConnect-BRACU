@@ -86,9 +86,9 @@ export default function PostDetailModal({ postId, currentUserId, onClose, onOpen
               <div><span className="text-kd-mute">Area:</span> <strong>{post.area}</strong></div>
               <div><span className="text-kd-mute">When:</span> <strong>{post.eventDate} · {post.eventTime}</strong></div>
               <div><span className="text-kd-mute">Seats left:</span> <strong>{post.seatsLeft} / {post.seatsNeeded}</strong></div>
-              <div><span className="text-kd-mute">Pickup:</span> <strong>{post.pickupPlace || "—"}</strong></div>
-              <div><span className="text-kd-mute">Destination:</span> <strong>{post.destinationPlace || "—"}</strong></div>
-              <div><span className="text-kd-mute">Budget:</span> <strong>{post.budget} Tk</strong></div>
+              <div><span className="text-kd-mute">{post.category === "Roommate" ? "Campus / Block:" : "Pickup:"}</span> <strong>{post.pickupPlace || "—"}</strong></div>
+              <div><span className="text-kd-mute">{post.category === "Roommate" ? "Room:" : "Destination:"}</span> <strong>{post.destinationPlace || "—"}</strong></div>
+              <div><span className="text-kd-mute">{post.category === "Roommate" ? "Room Type:" : "Budget:"}</span> <strong>{post.category === "Roommate" ? "TARC / 4-member" : `${post.budget} Tk`}</strong></div>
               <div><span className="text-kd-mute">Gender Pref:</span> <strong>{post.genderPreference}</strong></div>
               <div><span className="text-kd-mute">Department:</span> <strong>{post.department || "Any"}</strong></div>
               <div><span className="text-kd-mute">Companions:</span> <strong>{post.companionsNote || "Solo"}</strong></div>

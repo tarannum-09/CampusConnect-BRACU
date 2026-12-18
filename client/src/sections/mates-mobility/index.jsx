@@ -94,12 +94,12 @@ export default function MatesMobility() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // This function switches tabs and keeps the ?tab= URL synced with CampusNavigation.
+  // This function switches tabs and pushes browser history so Back returns to the previous MM tab.
   function openTab(nextTab) {
     setTab(nextTab);
     const url = `/mates-mobility?tab=${nextTab}`;
     if (`${window.location.pathname}${window.location.search}` !== url) {
-      window.history.replaceState(null, "", url);
+      window.history.pushState(null, "", url);
       window.dispatchEvent(new PopStateEvent("popstate"));
     }
   }

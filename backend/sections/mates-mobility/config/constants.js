@@ -20,6 +20,7 @@ export const MM_AREAS = [
   { name: "Uttara", lat: 23.8759, lng: 90.3795 },
   { name: "Farmgate", lat: 23.7561, lng: 90.3872 },
   { name: "Motijheel", lat: 23.733, lng: 90.4172 },
+  { name: "TARC Savar", lat: 23.8886, lng: 90.2669 },
 ];
 
 // This function looks up coordinates for a known campus or Dhaka area name.
@@ -54,7 +55,10 @@ export function computeMatchScore(profile, post) {
     score += 10;
   }
 
-  if (Number.isFinite(Number(profile.maxBudget)) && Number(profile.maxBudget) > 0) {
+  if (post.category === "Roommate") {
+    score += 25;
+    reasons.push("TARC room (+25)");
+  } else if (Number.isFinite(Number(profile.maxBudget)) && Number(profile.maxBudget) > 0) {
     if (Number(post.budget || 0) <= Number(profile.maxBudget)) {
       score += 25;
       reasons.push("Within budget (+25)");

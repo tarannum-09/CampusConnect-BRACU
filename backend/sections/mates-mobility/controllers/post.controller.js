@@ -62,7 +62,7 @@ function parsePostInput(body = {}) {
       seatsNeeded,
       genderPreference,
       department: cleanText(body.department),
-      budget,
+      budget: category === "Roommate" ? 0 : budget,
       habits: {
         smoking: cleanText(body.habits?.smoking) || "Any",
         sleepSchedule: cleanText(body.habits?.sleepSchedule) || "Flexible",
