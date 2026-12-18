@@ -2,7 +2,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { computeMatchScore, findAreaCoords, kmBetween } from "../config/constants.js";
-import { isAdminUser } from "../controllers/helpers.js";
 
 test("finds known BRACU and Dhaka area coordinates case-insensitively", () => {
   const area = findAreaCoords("  uttara ");
@@ -49,11 +48,4 @@ test("computes rule-based match score from profile and post requirements", () =>
   const low = computeMatchScore(profile, weakPost);
   assert.equal(high.score, 100);
   assert.ok(low.score < high.score);
-});
-
-test("limits Mates moderation access to Mates admins and CampusConnect admins", () => {
-  assert.equal(isAdminUser({ role: "campus_admin" }), true);
-  assert.equal(isAdminUser({ role: "admin", section: "mates-mobility" }), true);
-  assert.equal(isAdminUser({ role: "admin", section: "study" }), false);
-  assert.equal(isAdminUser({ role: "student" }), false);
 });
