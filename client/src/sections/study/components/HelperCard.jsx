@@ -1,12 +1,17 @@
 // This component displays a selected helper's Study Section trust score and breakdown.
 import { useEffect, useState } from "react";
-import { studyApi } from "../api";
-import { stCard, stChip } from "../utils";
-import { Avatar, TrustBar, TrustPill } from "./shared";
+import { getStudyAuth, studyApi } from "../api";
+import { idOf, stBtnGhost, stCard, stChip, userIdOf } from "../utils";
+import ConsultationModal from "./ConsultationModal";
+import { Avatar, Notice, TrustBar, TrustPill } from "./shared";
 
-// Renders a sidebar card with a selected helper's trust score breakdown.
-export default function HelperCard({ helper, claimed }) {
+// Renders a sidebar card with a selected helper's trust score breakdown and consultation action.
+export default function HelperCard({ helper, claimed, topicId }) {
+  const { user } = getStudyAuth();
   const [trust, setTrust] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const isMe = Boolean(user && idOf(helper) === userIdOf(user));
 
   useEffect(() => {
     studyApi.trust(helper._id).then(setTrust).catch(() => {});
@@ -40,6 +45,20 @@ export default function HelperCard({ helper, claimed }) {
             </div>
           ))}
         </dl>
+      )}
+      {notice && <Notice className="mt-3 text-xs">{notice}</Notice>}
+      {!isMe && (
+        <button type="button" onClick={() => setModalOpen(true)} className={`${stBtnGhost} mt-4 w-full`}>
+          Request Consultation
+        </button>
+      )}
+      {modalOpen && (
+        <ConsultationModal
+          helper={helper}
+          topicId={topicId}
+          onClose={() => setModalOpen(false)}
+          onRequested={(msg) => { setModalOpen(false); setNotice(`${msg}. Track it under Consultations.`); }}
+        />
       )}
     </div>
   );

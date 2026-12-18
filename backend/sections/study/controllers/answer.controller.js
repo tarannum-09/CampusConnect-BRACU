@@ -2,12 +2,13 @@
 import { StAnswer } from "../models/answer.model.js";
 import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile, getProfileMap, publicUser } from "../utils/profile.js";
+import { safeNotify } from "../utils/notify.js";
 
 const AUTHOR_FIELDS = "name tag";
 
 // Checks whether a user is allowed to post an answer under Paid/Unpaid single-helper rules.
 export function canUserAnswerTopic(topic, userId) {
-  if (!topic || topic.status === "Closed") return { ok: false, status: 400, message: "This topic is closed" };
+  if (!topic || ["Closed", "Completed", "Refunded"].includes(topic.status)) return { ok: false, status: 400, message: "This topic is closed" };
   if (String(topic.author) === String(userId)) return { ok: false, status: 403, message: "You cannot answer your own topic" };
 
   const helpers = topic.selectedHelpers || [];
@@ -51,6 +52,7 @@ export async function claimTopic(req, res) {
   }
 
   const profileMap = await getProfileMap([claimed.claimedBy]);
+  await safeNotify({ userId: topic.author, type: "claim", title: "Topic claimed", message: `${req.user.name} claimed "${topic.title}".`, link: `#/topics/${topic._id}` });
   res.json({
     message: `${req.user.name} claimed this topic ("I can help")`,
     topic: { _id: claimed._id, title: claimed.title, status: claimed.status, claimedBy: publicUser(claimed.claimedBy, profileMap.get(String(claimed.claimedBy._id))), claimedAt: claimed.claimedAt },
@@ -79,6 +81,7 @@ export async function postAnswer(req, res) {
   await StTopic.updateOne({ _id: topic._id }, { $inc: { answersCount: 1 }, ...(topic.status === "Open" ? { $set: { status: "In progress" } } : {}) });
   await answer.populate("author", AUTHOR_FIELDS);
   const profileMap = new Map([[String(req.user.id), await getOrCreateProfile(req.user.id)]]);
+  await safeNotify({ userId: topic.author, type: "reply", title: "New answer posted", message: `${req.user.name} answered "${topic.title}".`, link: `#/topics/${topic._id}` });
 
   res.status(201).json({
     message: topic.status === "Resolved" ? "Answer posted (topic already resolved, no points)" : "Answer posted",

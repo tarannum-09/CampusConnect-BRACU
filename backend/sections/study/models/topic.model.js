@@ -1,7 +1,7 @@
 // This model stores Study Section topics in the st_topics collection.
 // ===== FEATURE: Study Section topic schema - START =====
 import mongoose from "mongoose";
-import { CATEGORIES, REQUEST_TYPES, STATUSES, URGENCIES } from "../config/constants.js";
+import { ALL_STATUSES, CATEGORIES, REQUEST_TYPES, URGENCIES } from "../config/constants.js";
 
 const attachmentSchema = new mongoose.Schema(
   {
@@ -26,11 +26,15 @@ const topicSchema = new mongoose.Schema(
     requestType: { type: String, enum: REQUEST_TYPES, default: "Unpaid" },
     budget: { type: Number, min: 0, default: 0 },
     minTrust: { type: Number, min: 0, max: 100, default: 0 },
-    status: { type: String, enum: STATUSES, default: "Open" },
+    status: { type: String, enum: ALL_STATUSES, default: "Open" },
+    acceptedQuote: { type: mongoose.Schema.Types.ObjectId, ref: "StQuote", default: null },
+    agreedPrice: { type: Number, min: 0, default: 0 },
     selectedHelpers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     claimedAt: { type: Date, default: null },
     bestAnswer: { type: mongoose.Schema.Types.ObjectId, ref: "StAnswer", default: null },
+    deliveredAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
     resolvedAt: { type: Date, default: null },
     answersCount: { type: Number, default: 0 },
     bookmarksCount: { type: Number, default: 0 },

@@ -1,8 +1,11 @@
 // This controller handles creating, browsing, reading, updating, and deleting Study topics.
-import { CATEGORIES, REQUEST_TYPES, STATUSES, URGENCIES } from "../config/constants.js";
+import { ALL_STATUSES, CATEGORIES, REQUEST_TYPES, URGENCIES } from "../config/constants.js";
 import { StAnswer } from "../models/answer.model.js";
 import { StApplication } from "../models/application.model.js";
+import { StDispute } from "../models/dispute.model.js";
+import { StEscrow } from "../models/escrow.model.js";
 import { StProfile } from "../models/profile.model.js";
+import { StQuote } from "../models/quote.model.js";
 import { StRating } from "../models/rating.model.js";
 import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile, getProfileMap } from "../utils/profile.js";
@@ -72,7 +75,7 @@ export async function getTopics(req, res) {
   if (tag) filter.tags = { $in: toList(tag).map((t) => t.toLowerCase()) };
   if (type && REQUEST_TYPES.includes(type)) filter.requestType = type;
   if (status) {
-    const allowed = toList(status).filter((s) => STATUSES.includes(s));
+    const allowed = toList(status).filter((s) => ALL_STATUSES.includes(s));
     if (allowed.length) filter.status = { $in: allowed };
   }
 
@@ -86,15 +89,22 @@ export async function getTopics(req, res) {
   res.json({ total, page, pages: Math.ceil(total / limit), topics: topics.map((t) => serializeTopic(t, req.user, profileMap, viewerProfile)) });
 }
 
-// GET /api/study/topics/:id - returns one topic with author and helper details.
+// GET /api/study/topics/:id - returns one topic with author, helper, quote, and escrow details.
 export async function getTopicById(req, res) {
-  const [topic, viewerProfile] = await Promise.all([
+  const [topic, viewerProfile, viewerQuote, escrow, dispute] = await Promise.all([
     StTopic.findById(req.params.id).populate("author", AUTHOR_FIELDS).populate("selectedHelpers", AUTHOR_FIELDS).populate("claimedBy", AUTHOR_FIELDS),
     getOrCreateProfile(req.user.id),
+    StQuote.findOne({ topic: req.params.id, helper: req.user.id }).select("price message status createdAt"),
+    StEscrow.findOne({ topic: req.params.id }).sort({ createdAt: -1 }).select("amount paymentStatus fundedAt releasedAt commissionPercent commissionAmount helperAmount tranId"),
+    StDispute.findOne({ topic: req.params.id }).sort({ createdAt: -1 }).select("status resolution seekerPercent helperPercent reason adminNote resolvedAt createdAt"),
   ]);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   const profileMap = await getProfileMap([topic.author, topic.claimedBy, ...(topic.selectedHelpers || [])]);
-  res.json({ topic: serializeTopic(topic, req.user, profileMap, viewerProfile) });
+  const data = serializeTopic(topic, req.user, profileMap, viewerProfile);
+  if (viewerQuote) data.viewerQuote = viewerQuote;
+  if (escrow) data.escrow = escrow;
+  if (dispute) data.dispute = dispute;
+  res.json({ topic: data });
 }
 
 // PUT /api/study/topics/:id - edits an open or in-progress topic owned by the requester.
@@ -102,7 +112,7 @@ export async function updateTopic(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can edit this topic" });
-  if (["Resolved", "Closed"].includes(topic.status)) return res.status(400).json({ message: `A ${topic.status.toLowerCase()} topic cannot be edited` });
+  if (!["Open", "In progress"].includes(topic.status)) return res.status(400).json({ message: `A ${topic.status.toLowerCase()} topic cannot be edited` });
 
   const updates = req.body || {};
   EDITABLE_FIELDS.forEach((field) => { if (updates[field] !== undefined) topic[field] = updates[field]; });
@@ -119,11 +129,12 @@ export async function deleteTopic(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can delete this topic" });
-  if (topic.status === "Resolved") return res.status(400).json({ message: "Resolved topics stay in the library and cannot be deleted" });
+  if (!["Open", "In progress", "Closed"].includes(topic.status)) return res.status(400).json({ message: `A ${topic.status.toLowerCase()} topic cannot be deleted` });
 
   await Promise.all([
     StAnswer.deleteMany({ topic: topic._id }),
     StApplication.deleteMany({ topic: topic._id }),
+    StQuote.deleteMany({ topic: topic._id }),
     StRating.deleteMany({ topic: topic._id }),
     StProfile.updateMany({ bookmarks: topic._id }, { $pull: { bookmarks: topic._id } }),
   ]);

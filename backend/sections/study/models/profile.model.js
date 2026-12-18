@@ -6,6 +6,11 @@ const profileSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true },
     department: { type: String, default: "CSE", trim: true },
+    phone: { type: String, default: "", trim: true },
+    notificationPrefs: {
+      inApp: { type: Boolean, default: true },
+      sms: { type: Boolean, default: false },
+    },
     reputation: { type: Number, default: 0 },
     badges: [{ type: String }],
     bookmarks: [{ type: mongoose.Schema.Types.ObjectId, ref: "StTopic" }],

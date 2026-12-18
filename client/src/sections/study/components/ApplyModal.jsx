@@ -1,4 +1,4 @@
-// This modal lets a helper apply to help on any Paid or Unpaid Study Section topic.
+// This modal lets a helper apply to help on an Unpaid Study Section topic.
 import { useState } from "react";
 import { studyApi } from "../api";
 import { stBtnGhost, stBtnPrimary, stInput } from "../utils";
@@ -40,9 +40,6 @@ export default function ApplyModal({ topic, onClose, onApplied }) {
             {topic.course} <TypePill type={topic.requestType} budget={topic.budget} />
           </div>
           <p className="text-sm font-medium">{topic.title}</p>
-          {topic.requestType === "Paid" && topic.minTrust > 0 && (
-            <p className="mt-1.5 text-xs text-kd-mute">Requires trust score {topic.minTrust}+</p>
-          )}
         </div>
 
         <label className="mt-4 block text-sm font-medium" htmlFor="apply-msg">Message to the poster</label>

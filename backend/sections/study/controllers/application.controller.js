@@ -2,24 +2,20 @@
 import { StApplication } from "../models/application.model.js";
 import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile, getProfileMap } from "../utils/profile.js";
+import { safeNotify } from "../utils/notify.js";
 import { computeTrust } from "../utils/trust.js";
 
 // ===== FEATURE: Study Section helper applications and selection - START =====
-// POST /api/study/topics/:id/apply - lets a helper apply on any open topic (checks minTrust on Paid).
+// POST /api/study/topics/:id/apply - lets a helper apply on an Unpaid topic (Paid topics use quotes).
 export async function applyToHelp(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
+  if (topic.requestType === "Paid") return res.status(400).json({ message: "Submit a quote on Paid topics instead of applying" });
   if (String(topic.author) === String(req.user.id)) return res.status(400).json({ message: "You cannot apply to help on your own topic" });
   if (!["Open", "In progress"].includes(topic.status)) return res.status(400).json({ message: `This topic is ${topic.status.toLowerCase()} and not taking helpers` });
   if ((topic.selectedHelpers || []).length > 0) return res.status(409).json({ message: "A helper has already been chosen for this topic" });
 
-  const profile = await getOrCreateProfile(req.user.id);
-  if (topic.requestType === "Paid") {
-    const trust = computeTrust(profile);
-    if (trust.score < topic.minTrust) {
-      return res.status(403).json({ message: `This request needs a trust score of at least ${topic.minTrust}; yours is ${trust.score}` });
-    }
-  }
+  await getOrCreateProfile(req.user.id);
 
   const existing = await StApplication.findOne({ topic: topic._id, helper: req.user.id });
   if (existing) return res.status(409).json({ message: "You have already applied to help on this topic" });
@@ -28,6 +24,7 @@ export async function applyToHelp(req, res) {
   if (message.length > 500) return res.status(400).json({ message: "Message must be 500 characters or fewer" });
 
   const application = await StApplication.create({ topic: topic._id, helper: req.user.id, message });
+  await safeNotify({ userId: topic.author, type: "claim", title: "New helper application", message: `${req.user.name} applied to help on "${topic.title}".`, link: `#/topics/${topic._id}/applicants` });
   res.status(201).json({ message: "Application sent to the poster", application });
 }
 
@@ -65,32 +62,47 @@ export async function getApplicants(req, res) {
   res.json({ topic: { _id: topic._id, title: topic.title, course: topic.course, status: topic.status }, total: applicants.length, sortedBy: "trust rate", applicants });
 }
 
-// PATCH /api/study/topics/:id/applicants/:appId/select - accepts one helper and closes remaining applications.
+// Builds the atomic filter ensuring only one helper can ever be selected for a topic.
+export function buildSelectHelperFilter(topicId) {
+  return { _id: topicId, selectedHelpers: { $size: 0 }, status: { $nin: ["Resolved", "Closed"] } };
+}
+
+// Marks the chosen application Selected and declines all competing applications for the topic.
+async function syncSelectedApplications(topicId, selectedAppId) {
+  await StApplication.updateOne({ _id: selectedAppId }, { $set: { status: "Selected" } });
+  await StApplication.updateMany({ topic: topicId, _id: { $ne: selectedAppId } }, { $set: { status: "Declined" } });
+}
+
+// PATCH /api/study/topics/:id/applicants/:appId/select - atomically accepts one helper and closes remaining applications.
 export async function selectApplicant(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can select a helper" });
   if (["Resolved", "Closed"].includes(topic.status)) return res.status(400).json({ message: `This topic is already ${topic.status.toLowerCase()}` });
-  if ((topic.selectedHelpers || []).length > 0) return res.status(409).json({ message: "Only one helper can be accepted for this topic" });
 
-  const application = await StApplication.findOneAndUpdate({ _id: req.params.appId, topic: topic._id }, { status: "Selected" }, { returnDocument: "after" }).populate("helper", "name tag");
+  const application = await StApplication.findOne({ _id: req.params.appId, topic: topic._id }).populate("helper", "name tag");
   if (!application) return res.status(404).json({ message: "Application not found for this topic" });
 
-  await StApplication.updateMany({ topic: topic._id, _id: { $ne: application._id } }, { status: "Declined" });
-  await StTopic.updateOne(
-    { _id: topic._id },
+  const locked = await StTopic.findOneAndUpdate(
+    buildSelectHelperFilter(topic._id),
     {
-      selectedHelpers: [application.helper._id],
-      claimedBy: application.helper._id,
-      claimedAt: new Date(),
-      ...(topic.status === "Open" ? { status: "In progress" } : {}),
-    }
+      $set: {
+        selectedHelpers: [application.helper._id],
+        claimedBy: application.helper._id,
+        claimedAt: new Date(),
+        ...(topic.status === "Open" ? { status: "In progress" } : {}),
+      },
+    },
+    { returnDocument: "after" }
   );
+  if (!locked) return res.status(409).json({ message: "Only one helper can be accepted for this topic" });
 
+  await syncSelectedApplications(topic._id, application._id);
+  await safeNotify({ userId: application.helper._id, type: "claim", title: "You were selected to help", message: `The poster accepted you for "${topic.title}".`, link: `#/topics/${topic._id}` });
   const trust = computeTrust(await getOrCreateProfile(application.helper._id));
   res.json({
     message: `${application.helper.name} was accepted as the helper for this topic`,
-    application: { applicationId: application._id, status: application.status, helper: { _id: application.helper._id, name: application.helper.name, trustScore: trust.score, trustLabel: trust.label } },
+    application: { applicationId: application._id, status: "Selected", helper: { _id: application.helper._id, name: application.helper.name, trustScore: trust.score, trustLabel: trust.label } },
   });
 }
 // ===== FEATURE: Study Section helper applications and selection - END =====

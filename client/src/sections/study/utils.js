@@ -10,6 +10,8 @@ export const COURSES = [
 export const CATEGORIES = ["Exam prep", "Assignment", "Lab", "Concept", "Project", "Other"];
 export const URGENCIES = ["No rush", "This week", "Due in 2 days", "Urgent"];
 export const STATUSES = ["Open", "In progress", "Resolved", "Closed"];
+export const PAID_STATUSES = ["Open", "Assigned", "Funded", "Delivered", "Completed", "Disputed", "Refunded"];
+export const ALL_STATUSES = [...new Set([...STATUSES, ...PAID_STATUSES])];
 export const RESOURCE_TYPES = ["Notes", "Past Question", "Slides", "Other"];
 export const RATING_TAGS = [
   "Clear explanation",

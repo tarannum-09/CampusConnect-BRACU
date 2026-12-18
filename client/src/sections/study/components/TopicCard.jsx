@@ -8,7 +8,7 @@ export default function TopicCard({ topic, onBookmark, onApply }) {
   const { user } = getStudyAuth();
   const mine = isOwner(topic, user);
   const selected = isSelectedHelper(topic, user);
-  const active = ["Open", "In progress"].includes(topic.status);
+  const active = !["Resolved", "Closed", "Completed", "Refunded"].includes(topic.status);
   const isPaid = topic.requestType === "Paid";
   const hasAccepted = (topic.selectedHelpers || []).length > 0;
   const canAnswer = !mine && active && (isPaid ? selected : !hasAccepted || selected);
@@ -20,7 +20,7 @@ export default function TopicCard({ topic, onBookmark, onApply }) {
       <div className="flex items-start gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <CourseChip code={topic.course} />
-          <TypePill type={topic.requestType} budget={topic.budget} />
+          <TypePill type={topic.requestType} budget={topic.budget} agreedPrice={topic.agreedPrice} />
           <StatusPill status={topic.status} />
           {topic.category && <span className={`${stChip} bg-neutral-100 text-kd-mute`}>{topic.category}</span>}
         </div>
@@ -66,14 +66,20 @@ export default function TopicCard({ topic, onBookmark, onApply }) {
               <b className="text-kd-ink">{shortName(topic.claimedBy.name)}</b> is helping
             </span>
           )}
-          {mine && active && (
+          {mine && !isPaid && active && (
             <a href={`#/topics/${topic._id}/applicants`} className={`${stBtnGhost} ${stBtnSm}`}>Applicants</a>
+          )}
+          {mine && isPaid && topic.status === "Open" && (
+            <a href={`#/topics/${topic._id}`} className={`${stBtnGhost} ${stBtnSm}`}>Quotes</a>
           )}
           {!mine && selected && (
             <span className={`${stChip} bg-emerald-50 py-1 text-emerald-700`}>Accepted to help</span>
           )}
-          {!mine && active && !hasAccepted && (
+          {!mine && !isPaid && active && !hasAccepted && (
             <button type="button" onClick={() => onApply?.(topic)} className={`${stBtnGhost} ${stBtnSm}`}>I can help</button>
+          )}
+          {!mine && isPaid && topic.status === "Open" && !hasAccepted && (
+            <a href={`#/topics/${topic._id}`} className={`${stBtnGhost} ${stBtnSm}`}>Send quote</a>
           )}
           {canAnswer && (
             <a href={`#/topics/${topic._id}`} className={`${stBtnPrimary} ${stBtnSm}`}>Answer</a>

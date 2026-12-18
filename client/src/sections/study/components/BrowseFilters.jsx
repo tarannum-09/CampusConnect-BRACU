@@ -1,5 +1,5 @@
 // This component renders the Study Section browse sidebar filters (type, status, course, category, tag).
-import { CATEGORIES, COURSES, STATUSES, stCard, stInput } from "../utils";
+import { ALL_STATUSES, CATEGORIES, COURSES, stCard, stInput } from "../utils";
 
 // Toggles one item inside a filter string array.
 function toggleItem(list, value) {
@@ -33,7 +33,7 @@ export default function BrowseFilters({ type, statuses, courses, categories, tag
 
       <p className="mt-5 border-t border-kd-line pt-5 text-xs font-semibold uppercase tracking-wide text-kd-mute">Status</p>
       <div className="mt-2 space-y-1">
-        {STATUSES.map((s) => (
+        {ALL_STATUSES.map((s) => (
           <label key={s} className="flex cursor-pointer items-center gap-2.5 py-1 text-sm">
             <input type="checkbox" checked={statuses.includes(s)} onChange={() => onUpdate({ status: toggleItem(statuses, s) })} className="h-4 w-4 rounded accent-indigo-600" />
             <span className="flex-1">{s}</span>

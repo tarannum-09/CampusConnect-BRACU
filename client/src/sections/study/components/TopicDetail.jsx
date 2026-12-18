@@ -1,24 +1,27 @@
 // This screen shows one Study topic, inline applicant selection, answers, and mutual ratings.
 import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
-import { isOwner, isSelectedHelper, stBtnGhost, stBtnPrimary, stCard, stChip, timeAgo } from "../utils";
+import { isOwner, isSelectedHelper, stBtnGhost, stBtnPrimary, stCard, stChip, taka, timeAgo } from "../utils";
 import AnswerForm from "./AnswerForm";
 import AnswerItem from "./AnswerItem";
 import ApplyModal from "./ApplyModal";
+import EscrowPanel from "./EscrowPanel";
+import QuoteForm from "./QuoteForm";
 import RatingPanel from "./RatingPanel";
 import { Avatar, Breadcrumb, CourseChip, Empty, ErrorBox, Notice, Spinner, StatusPill, TrustPill, TypePill, UrgencyTag } from "./shared";
 import TopicApplicants from "./TopicApplicants";
+import TopicQuotes from "./TopicQuotes";
 import TopicSidebar from "./TopicSidebar";
 
 // Checks whether the current viewer can post an answer under Paid/Unpaid rules.
 function checkCanAnswer(topic, mine, selected, hasAccepted) {
-  if (mine || topic.status === "Closed") return false;
+  if (mine || ["Closed", "Completed", "Refunded"].includes(topic.status)) return false;
   if (topic.requestType === "Paid") return selected;
   return !hasAccepted || selected;
 }
 
 // Renders the full Study topic thread, inline applicant picker, answers, and sidebar.
-export default function TopicDetail({ id }) {
+export default function TopicDetail({ id, paymentResult }) {
   const { user } = getStudyAuth();
   const [topic, setTopic] = useState(null);
   const [answers, setAnswers] = useState([]);
@@ -49,7 +52,8 @@ export default function TopicDetail({ id }) {
   const selected = isSelectedHelper(topic, user);
   const isPaid = topic.requestType === "Paid";
   const hasAccepted = (topic.selectedHelpers || []).length > 0;
-  const active = ["Open", "In progress"].includes(topic.status);
+  const active = !["Resolved", "Closed", "Completed", "Refunded"].includes(topic.status);
+  const editable = ["Open", "In progress"].includes(topic.status);
   const canAnswer = checkCanAnswer(topic, mine, selected, hasAccepted);
 
   // Toggles bookmark status for this topic.
@@ -80,7 +84,7 @@ export default function TopicDetail({ id }) {
           <article className={`${stCard} p-5 sm:p-6`}>
             <div className="flex items-start gap-2">
               <div className="flex flex-wrap gap-1.5">
-                <CourseChip code={topic.course} /><TypePill type={topic.requestType} budget={topic.budget} /><StatusPill status={topic.status} />
+                <CourseChip code={topic.course} /><TypePill type={topic.requestType} budget={topic.budget} agreedPrice={topic.agreedPrice} /><StatusPill status={topic.status} />
                 <span className={`${stChip} bg-neutral-100 text-kd-mute`}>{topic.category}</span>
               </div>
               <button type="button" onClick={toggleBookmark} className={`ml-auto text-sm font-semibold ${topic.isBookmarked ? "text-indigo-600" : "text-gray-400 hover:text-kd-ink"}`}>
@@ -103,24 +107,32 @@ export default function TopicDetail({ id }) {
                 </div>
               </div>
             )}
-            {isPaid && <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3.5 text-sm"><span>Budget <b>৳{Number(topic.budget).toLocaleString()}</b></span><span>Min. trust <b>{topic.minTrust ? `${topic.minTrust}+` : "Any"}</b></span></div>}
+            {isPaid && <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3.5 text-sm"><span>Budget <b>{taka(topic.budget)}</b></span>{topic.agreedPrice > 0 && <span>Agreed <b>{taka(topic.agreedPrice)}</b></span>}<span>Min. trust <b>{topic.minTrust ? `${topic.minTrust}+` : "Any"}</b></span></div>}
             <div className="mt-5 flex flex-wrap gap-2 border-t border-kd-line pt-4">
-              {mine && active && <a href={`#/topics/${topic._id}/applicants`} className={stBtnPrimary}>Review applicants</a>}
-              {mine && active && <a href={`#/topics/${topic._id}/edit`} className={stBtnGhost}>Edit</a>}
-              {mine && topic.status !== "Resolved" && <button type="button" onClick={removeTopic} className={`${stBtnGhost} text-red-600`}>Delete</button>}
-              {!mine && active && !hasAccepted && <button type="button" onClick={() => setApplyOpen(true)} className={stBtnPrimary}>I can help</button>}
+              {mine && !isPaid && active && <a href={`#/topics/${topic._id}/applicants`} className={stBtnPrimary}>Review applicants</a>}
+              {mine && editable && <a href={`#/topics/${topic._id}/edit`} className={stBtnGhost}>Edit</a>}
+              {mine && ["Open", "In progress", "Closed"].includes(topic.status) && <button type="button" onClick={removeTopic} className={`${stBtnGhost} text-red-600`}>Delete</button>}
+              {!mine && !isPaid && active && !hasAccepted && <button type="button" onClick={() => setApplyOpen(true)} className={stBtnPrimary}>I can help</button>}
               {!mine && selected && <span className={`${stChip} bg-emerald-50 py-1.5 text-emerald-700`}>You were accepted as the helper</span>}
             </div>
           </article>
 
-          {mine && <TopicApplicants topicId={topic._id} hasAccepted={hasAccepted || !active} onAccepted={loadAll} />}
+          {isPaid && <EscrowPanel topic={topic} mine={mine} selected={selected} paymentResult={paymentResult} onChanged={loadAll} />}
+          {mine && isPaid && <TopicQuotes topicId={topic._id} topicStatus={topic.status} onAccepted={loadAll} />}
+          {mine && !isPaid && <TopicApplicants topicId={topic._id} hasAccepted={hasAccepted || !active} onAccepted={loadAll} />}
+          {!mine && isPaid && <QuoteForm topic={topic} onQuoted={loadAll} />}
           {!mine && active && hasAccepted && !selected && <Notice>A helper has been accepted for this topic. Only the accepted helper can post answers now.</Notice>}
           {canAnswer && <AnswerForm topicId={topic._id} resolved={topic.status === "Resolved"} onPosted={(answer, msg) => { setAnswers((list) => [...list, answer]); setTopic((t) => ({ ...t, answersCount: (t.answersCount || 0) + 1, status: t.status === "Open" ? "In progress" : t.status })); setNotice(msg); }} />}
 
           <section>
             <h2 className="text-lg font-semibold">{answers.length} answer{answers.length === 1 ? "" : "s"}</h2>
             <div className="mt-3 space-y-3">
-              {answers.length === 0 ? <Empty title="No answers yet">{isPaid && !mine ? "Apply and get accepted to answer this paid topic." : "Be the first helper to answer."}</Empty> : answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isTopicOwner={mine} onChanged={loadAll} />)}
+              {answers.length === 0 && (
+                <Empty title="No answers yet">
+                  {isPaid && !mine ? "Submit a quote and get accepted to answer this paid topic." : "Be the first helper to answer."}
+                </Empty>
+              )}
+              {answers.length > 0 && answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isTopicOwner={mine} onChanged={loadAll} />)}
             </div>
           </section>
 

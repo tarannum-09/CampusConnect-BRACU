@@ -4,6 +4,12 @@ import { initials, stCard, stChip, taka, trustLabel } from "../utils";
 const STATUS_STYLES = {
   Open: "bg-emerald-50 text-emerald-700",
   "In progress": "bg-blue-50 text-blue-700",
+  Assigned: "bg-amber-50 text-amber-800",
+  Funded: "bg-sky-50 text-sky-700",
+  Delivered: "bg-indigo-50 text-indigo-700",
+  Completed: "bg-violet-50 text-violet-700",
+  Disputed: "bg-red-50 text-red-700",
+  Refunded: "bg-orange-50 text-orange-800",
   Resolved: "bg-violet-50 text-violet-700",
   Closed: "bg-gray-100 text-gray-600",
 };
@@ -32,9 +38,12 @@ export function StatusPill({ status }) {
   );
 }
 
-// Renders an Unpaid or Paid budget badge.
-export function TypePill({ type, budget }) {
-  if (type === "Paid") return <span className={`${stChip} border border-amber-300 bg-amber-50 text-amber-800`}>Paid · {taka(budget)}</span>;
+// Renders an Unpaid or Paid budget/agreed-price badge.
+export function TypePill({ type, budget, agreedPrice }) {
+  if (type === "Paid") {
+    const label = agreedPrice > 0 ? `Paid · ${taka(agreedPrice)} agreed` : `Paid · ${taka(budget)}`;
+    return <span className={`${stChip} border border-amber-300 bg-amber-50 text-amber-800`}>{label}</span>;
+  }
   return <span className={`${stChip} bg-gray-100 text-gray-600`}>Unpaid</span>;
 }
 

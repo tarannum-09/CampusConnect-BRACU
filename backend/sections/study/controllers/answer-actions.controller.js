@@ -4,6 +4,7 @@ import { StAnswer } from "../models/answer.model.js";
 import { StProfile } from "../models/profile.model.js";
 import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile } from "../utils/profile.js";
+import { safeNotify } from "../utils/notify.js";
 
 // Awards milestone Study badges based on StProfile counts.
 async function awardBadges(userId) {
@@ -42,6 +43,11 @@ export async function toggleUpvote(req, res) {
   res.json({ message: upvoted ? "Answer upvoted" : "Upvote removed", answerId: updated._id, upvoted, upvoteCount: updated.upvoteCount });
 }
 
+// Returns the reputation points awarded when an answer is marked best (FN 2.3: accepted best answers only; upvoteCount > 0 is not required).
+export function bestAnswerPoints() {
+  return BEST_ANSWER_POINTS;
+}
+
 // PATCH /api/study/answers/:id/best - marks best answer, resolves topic, and awards accepted-answer points/badges.
 export async function markBestAnswer(req, res) {
   const answer = await StAnswer.findById(req.params.id);
@@ -61,15 +67,17 @@ export async function markBestAnswer(req, res) {
   answer.isBest = true;
   await answer.save();
 
+  const pointsAwarded = bestAnswerPoints();
   await Promise.all([getOrCreateProfile(answer.author), getOrCreateProfile(topic.author)]);
-  await StProfile.updateOne({ user: answer.author }, { $inc: { reputation: BEST_ANSWER_POINTS, "stats.acceptedAnswers": 1, "stats.completedRequests": 1 } });
+  await StProfile.updateOne({ user: answer.author }, { $inc: { reputation: pointsAwarded, "stats.acceptedAnswers": 1, "stats.completedRequests": 1 } });
   await StProfile.updateOne({ user: topic.author }, { $inc: { "stats.completedRequests": 1 } });
   const newBadges = await awardBadges(answer.author);
+  await safeNotify({ userId: answer.author, type: "reply", title: "Best answer selected", message: `Your answer on "${topic.title}" was marked best (+${pointsAwarded} pts).`, link: `#/topics/${topic._id}` });
 
   res.json({
     message: "Best answer marked. Topic resolved.",
     topic: { _id: resolved._id, status: resolved.status, bestAnswer: resolved.bestAnswer, resolvedAt: resolved.resolvedAt },
-    reputation: { helper: answer.author, pointsAwarded: BEST_ANSWER_POINTS, reason: "Accepted best answer", newBadges },
+    reputation: { helper: answer.author, pointsAwarded, reason: "Accepted best answer", newBadges },
   });
 }
 // ===== FEATURE: Study Section answer upvotes and best answer - END =====

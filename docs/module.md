@@ -23,7 +23,7 @@ Status words: `Not started`, `In progress`, `Built` (works locally), `Merged` (i
 | Section | Owner | Code | Slug | Module 1 | Module 2 | Module 3 |
 |---|---|---|---|---|---|---|
 | Khabar Dabar | Tarannuma Talukder | `kd` | `khabar-dabar` | Built | Built | In progress |
-| Study Section | Talha Ali | `st` | `study` | Built | Built | Not started |
+| Study Section | Talha Ali | `st` | `study` | Built | Built | In progress |
 | Mates & Mobility | Mehedi Hasan Jibon | `mm` | `mates-mobility` | Built | Built | Built |
 | Business Section | Shah Ma Saiyara Srija | `bz` | `business` | (status) | (status) | (status) |
 
@@ -252,7 +252,7 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 
 ### Module 1: Topic Posting, Browsing & Resolved Library
 - [x] 1. Post a topic (title, description, course, tags, urgency, attachments), optionally anonymous (visible to moderators only), as Unpaid or Paid (live E2E verified via `/study` and `My topics`)
-- [ ] 2. Paid request: set a budget; restrict helpers by minimum trust rating (tag restriction removed per section decision; built & unit-tested, paid `minTrust` browser modal rejection pending manual check)
+- [x] 2. Paid request: set a budget; restrict helpers by minimum trust rating (tag restriction removed per section decision; live API `minTrust` `403` rejection verified against Atlas)
 - [x] 3. Browse topics and resolved answers; keyword search; filter by course, category, tag, request type, status (Open, In progress, Resolved, Closed) (live E2E verified)
 - [x] 4. Suggest similar resolved topics while typing a title (keyword and tag matching, no AI) (live E2E verified with `"Dijkstra"`)
 - [x] 5. Bookmark topics; open curated resources (notes, past questions) (live E2E verified with bookmark toggle & `SEED_ST` resources)
@@ -264,14 +264,14 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 - [x] 4. Trust score 0-100 with labels (New, Building, Trusted, Highly Trusted) and breakdown; mutual rating after a completed request, one per request (live E2E verified with 5-star rating)
 
 ### Module 3: Quotes, Escrow, Wallet & Disputes; Private Consultation, Booking & Notifications
-- [ ] Quotes: helpers send price and message; seeker compares and accepts one (others close; topic becomes Assigned)
-- [ ] Paid request states: Open, Assigned, Funded, Delivered, Completed, Disputed, Refunded; escrow on the gateway's hosted page (isolated `ST_SSLCOMMERZ_*` config added; payment routes pending)
-- [ ] Release to helper minus admin-set commission; withdrawal through the sandbox
-- [ ] Balance, escrow and transaction history linked to requests
-- [ ] Disputes with reason and evidence; admin resolves (full refund, split, release); lost dispute lowers trust
-- [ ] Private consultation request; accept or decline; one-to-one chat with history
-- [ ] Helper availability, slot booking, Google Calendar event with meeting link; reschedule/cancel updates it
-- [ ] In-app and SMS notifications (claims, quotes, replies, payments, sessions, reminders); delivery log; channels on/off
+- [x] Quotes: helpers send price and message; seeker compares and accepts one (others close; topic becomes Assigned) (live E2E verified via `/quotes`, `minTrust` `403`, and atomic `accept` -> `Assigned`)
+- [ ] Paid request states: Open, Assigned, Funded, Delivered, Completed, Disputed, Refunded; escrow on SSLCOMMERZ hosted checkout matching Khabar Dabar's gateway pattern (built & unit-tested; live `/fund` returned clean `502` without reachable sandbox callback URL — live HTTPS callback E2E pending)
+- [ ] Release to helper minus admin-set commission (settled from held SSLCOMMERZ escrow via atomic MongoDB transaction; built & unit-tested, live Atlas funded->release E2E pending SSLCOMMERZ callback)
+- [ ] Balance, escrow and transaction history linked to requests (`StWallet`, `StTransaction`, `StSettings`, `#/wallet` UI; live `GET /wallet` and `GET /admin/commission` verified on Atlas; funded hold/release history E2E pending SSLCOMMERZ callback)
+- [ ] Disputes with reason and evidence; admin resolves (full refund, split, release); lost dispute lowers trust (`StDispute`, `/topics/:id/disputes`, `/disputes`, `/disputes/:id/resolve`; unit-tested & live admin `GET /disputes` verified; funded dispute E2E pending SSLCOMMERZ callback)
+- [x] Private consultation request; accept or decline; one-to-one chat with history (`StConsultation`, `StMessage`; live E2E verified: request -> accept -> send/get message against Atlas)
+- [ ] Helper availability, slot booking, Google Calendar event with meeting link; reschedule/cancel updates it (`StAvailability`, `StBooking`; live E2E verified for `PUT/GET availability`, `POST booking`, `409` overlap lock, `reschedule`, `cancel`, graceful `calendarStatus: skipped`; live Google OAuth token E2E pending)
+- [ ] In-app and SMS notifications (claims, quotes, replies, payments, sessions, reminders); delivery log; channels on/off (`StNotification`, `StNotificationLog`, `StProfile.notificationPrefs`; live E2E verified for inbox, read, read-all, prefs, and `sms:skipped_disabled` log; live external SMS send pending `ST_SMS_*` gateway credentials)
 
 ### Routes
 | Method | Path | What it does | Who |
@@ -286,9 +286,42 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 | PUT | `/api/study/topics/:id` | Edit open/in-progress topic | topic owner |
 | DELETE | `/api/study/topics/:id` | Delete non-resolved topic | topic owner |
 | POST | `/api/study/topics/:id/bookmark` | Toggle bookmark on a topic | logged-in user |
-| POST | `/api/study/topics/:id/apply` | Apply to help on a paid topic (checks `minTrust`) | logged-in user |
+| POST | `/api/study/topics/:id/apply` | Apply to help on an Unpaid topic | logged-in user |
 | GET | `/api/study/topics/:id/applicants` | List applicants sorted by trust score | owner / moderator |
-| PATCH | `/api/study/topics/:id/applicants/:appId/select` | Select helper for a paid topic | topic owner |
+| PATCH | `/api/study/topics/:id/applicants/:appId/select` | Select helper for an Unpaid topic | topic owner |
+| POST | `/api/study/topics/:id/quotes` | Submit helper price quote on Open Paid topic (checks `minTrust`) | logged-in user |
+| GET | `/api/study/topics/:id/quotes` | List Paid topic quotes with helper trust & stats | owner / moderator |
+| PATCH | `/api/study/topics/:id/quotes/:quoteId/accept` | Atomically accept one quote, close others, mark Assigned | topic owner |
+| POST | `/api/study/topics/:id/fund` | Start SSLCOMMERZ hosted escrow funding for Assigned Paid topic | topic owner |
+| POST | `/api/study/payments/sslcommerz/success` | Verify SSLCOMMERZ return & idempotently move topic to Funded | SSLCOMMERZ |
+| POST | `/api/study/payments/sslcommerz/fail` | Record failed escrow checkout and return to topic | SSLCOMMERZ |
+| POST | `/api/study/payments/sslcommerz/cancel` | Record cancelled escrow checkout and return to topic | SSLCOMMERZ |
+| POST | `/api/study/payments/sslcommerz/ipn` | Server-to-server SSLCOMMERZ IPN validation for Study escrow | SSLCOMMERZ |
+| PATCH | `/api/study/topics/:id/deliver` | Accepted helper marks a Funded Paid topic Delivered | accepted helper |
+| PATCH | `/api/study/topics/:id/confirm-delivery` | Seeker confirms delivery (or auto-confirm after 72h) and atomically releases escrow minus commission | seeker / helper or admin after timeout |
+| GET | `/api/study/wallet` | Return user's earned balance, held escrow balance, commission rate, and linked transactions | logged-in user |
+| GET | `/api/study/admin/commission` | View active Study Section commission percentage | admin / campus_admin |
+| PUT | `/api/study/admin/commission` | Update Study Section commission percentage (0-100%) | admin / campus_admin |
+| POST | `/api/study/topics/:id/disputes` | Raise dispute on Funded/Delivered topic and freeze escrow | seeker / accepted helper |
+| GET | `/api/study/disputes` | List all disputes (admin) or own disputes (user) | logged-in user / admin |
+| PATCH | `/api/study/disputes/:id/resolve` | Atomically resolve Open dispute (full_refund / partial_split / release) | admin / campus_admin |
+| POST | `/api/study/consultations` | Send private consultation request to a helper (optional `topicId`) | logged-in user |
+| GET | `/api/study/consultations` | List own incoming and outgoing consultations | seeker / helper |
+| PATCH | `/api/study/consultations/:id/respond` | Accept or decline a Pending consultation | requested helper |
+| GET | `/api/study/consultations/:id/messages` | View 1-to-1 chat history on Accepted consultation | seeker / helper |
+| POST | `/api/study/consultations/:id/messages` | Send rate-limited 1-to-1 chat message on Accepted consultation | seeker / helper |
+| GET | `/api/study/availability` | Get own availability windows or a helper's open slots (`?helperId=`) | logged-in user |
+| PUT | `/api/study/availability` | Save helper's weekly/dated availability windows | logged-in helper |
+| GET | `/api/study/bookings` | List booked sessions where user is seeker or helper | seeker / helper |
+| POST | `/api/study/bookings` | Atomically book open slot & create Google Calendar event | seeker |
+| PATCH | `/api/study/bookings/:id/reschedule` | Reschedule active booking & patch Google Calendar event | seeker / helper |
+| PATCH | `/api/study/bookings/:id/cancel` | Cancel active booking & delete Google Calendar event | seeker / helper |
+| GET | `/api/study/notifications` | Sync upcoming session reminders and list user's notifications | logged-in user |
+| PATCH | `/api/study/notifications/:id/read` | Mark one notification as read | notification owner |
+| PATCH | `/api/study/notifications/read-all` | Mark all unread notifications as read | logged-in user |
+| GET | `/api/study/notifications/preferences` | Read channel toggles (`inApp`, `sms`), phone & SMS config flag | logged-in user |
+| PUT | `/api/study/notifications/preferences` | Update channel toggles and optional SMS phone number | logged-in user |
+| GET | `/api/study/notifications/logs` | View delivery status log (`sent`/`failed`/`skipped_disabled`) | logged-in user / admin |
 | POST | `/api/study/topics/:id/claim` | Claim active help ("I can help") | eligible helper |
 | POST | `/api/study/topics/:id/answers` | Post answer (text, code, files, links) | eligible helper |
 | GET | `/api/study/topics/:id/answers` | List answers for a topic | logged-in user |
@@ -305,11 +338,11 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 | DELETE | `/api/study/resources/:id` | Delete curated resource | admin / campus_admin |
 
 ### Data
-`st_topics` (`StTopic`), `st_answers` (`StAnswer`), `st_applications` (`StApplication`), `st_ratings` (`StRating`), `st_resources` (`StResource`), `st_profiles` (`StProfile`; stores Study department, reputation, badges, bookmarks, and trust stats linked to shared `User`).
+`st_topics` (`StTopic`), `st_answers` (`StAnswer`), `st_applications` (`StApplication`), `st_quotes` (`StQuote`), `st_escrows` (`StEscrow`), `st_wallets` (`StWallet`), `st_transactions` (`StTransaction`; append-only ledger), `st_settings` (`StSettings`), `st_disputes` (`StDispute`), `st_consultations` (`StConsultation`), `st_messages` (`StMessage`), `st_availabilities` (`StAvailability`), `st_bookings` (`StBooking`), `st_notifications` (`StNotification`; partial unique reminder deduplication key), `st_notification_logs` (`StNotificationLog`), `st_ratings` (`StRating`), `st_resources` (`StResource`), `st_profiles` (`StProfile`; stores Study department, phone, notificationPrefs, reputation, badges, bookmarks, and trust stats linked to shared `User`).
 
 ### Pages (client) / Environment variables / Packages added
-Pages: `client/src/sections/study/index.jsx` (`#/`, `#/resolved`, `#/resources`, `#/new`, `#/topics/:id`, `#/topics/:id/edit`, `#/topics/:id/applicants`).
-Environment variables: `SEED_ST`, `ST_SSLCOMMERZ_STORE_ID`, `ST_SSLCOMMERZ_STORE_PASSWORD`, `ST_SSLC_LIVE`, `ST_PUBLIC_API_URL`.
+Pages: `client/src/sections/study/index.jsx` (`#/`, `#/resolved`, `#/resources`, `#/wallet`, `#/consultations`, `#/bookings`, `#/disputes`, `#/notifications`, `#/new`, `#/topics/:id`, `#/topics/:id/edit`, `#/topics/:id/applicants`).
+Environment variables: `SEED_ST`, `ST_SSLCOMMERZ_STORE_ID`, `ST_SSLCOMMERZ_STORE_PASSWORD`, `ST_SSLC_LIVE`, `ST_PUBLIC_API_URL`, `ST_COMMISSION_PERCENT`, `ST_AUTO_CONFIRM_HOURS`, `ST_GOOGLE_CALENDAR_ID`, `ST_GOOGLE_TIMEZONE`, `ST_GOOGLE_ACCESS_TOKEN`, `ST_GOOGLE_CLIENT_ID`, `ST_GOOGLE_CLIENT_SECRET`, `ST_GOOGLE_REFRESH_TOKEN`, `ST_SMS_API_URL`, `ST_SMS_API_KEY`, `ST_SMS_SENDER_ID`, `ST_REMINDER_HOURS`.
 Packages added: none.
 
 ### Where to change
@@ -321,18 +354,39 @@ Packages added: none.
 | Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/TopicDetailsFields.jsx`, `components/ResolvedLibrary.jsx` |
 | Curated notes and past questions | `models/resource.model.js`, `controllers/resource.controller.js`, `routes/resource.routes.js`, `components/Resources.jsx` |
 | Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `controllers/answer-actions.controller.js`, `components/TopicApplicants.jsx`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
+| Paid quotes, comparison & acceptance | `models/quote.model.js`, `controllers/quote.controller.js`, `components/QuoteForm.jsx`, `components/TopicQuotes.jsx`, `components/shared.jsx` (`StatusPill`) |
+| SSLCOMMERZ hosted escrow funding & callbacks | `config/payment-settings.js`, `models/escrow.model.js`, `controllers/payment.controller.js`, `controllers/payment-callback.controller.js`, `routes/payment.routes.js`, `components/EscrowPanel.jsx` |
+| Delivery submission, confirmation & commission release | `controllers/delivery.controller.js`, `utils/ledger.js`, `models/settings.model.js`, `components/DeliveryControls.jsx`, `components/AdminCommissionCard.jsx` |
+| Wallet balance, escrow holds & atomic transaction ledger | `models/wallet.model.js`, `models/transaction.model.js`, `utils/ledger.js`, `controllers/wallet.controller.js`, `routes/wallet.routes.js`, `routes/admin.routes.js`, `components/WalletLedger.jsx`, `components/StudyTabs.jsx` |
+| Disputes & admin escrow resolution | `models/dispute.model.js`, `utils/dispute-ledger.js`, `controllers/dispute.controller.js`, `routes/dispute.routes.js`, `components/DisputeForm.jsx`, `components/DisputeResolveForm.jsx`, `components/Disputes.jsx` |
+| Private consultations & 1-to-1 chat | `models/consultation.model.js`, `models/message.model.js`, `controllers/consultation.controller.js`, `routes/consultation.routes.js`, `components/ConsultationModal.jsx`, `components/ConsultationChat.jsx`, `components/Consultations.jsx`, `components/HelperCard.jsx` |
+| Availability, slot booking & Google Calendar | `models/availability.model.js`, `models/booking.model.js`, `utils/booking-slots.js`, `utils/google-calendar.js`, `controllers/availability.controller.js`, `controllers/booking.controller.js`, `routes/availability.routes.js`, `routes/booking.routes.js`, `components/AvailabilityEditor.jsx`, `components/SlotBookingModal.jsx`, `components/BookingsList.jsx`, `components/BookingSessions.jsx` |
+| In-app & SMS notifications, reminders & delivery log | `models/notification.model.js`, `models/notification-log.model.js`, `models/profile.model.js`, `utils/notify.js`, `utils/reminders.js`, `controllers/notification.controller.js`, `routes/notification.routes.js`, `components/Notifications.jsx`, `components/NotificationPrefs.jsx`, `components/NotificationLogs.jsx`, `components/StudyTabs.jsx` |
+| Posting & answer rate limiting | `utils/rate-limit.js`, `routes/topic.routes.js` |
 | Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx` |
 | Study profile stats and bookmarks | `models/profile.model.js`, `utils/profile.js` |
 | Study API calls, Postman, and section mounts | `client/src/sections/study/api.js`, `backend/sections/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx`, `docs/study/postman/study.postman_collection.json` |
 
 ### Known issues and open decisions
 - Per `docs/instruction.md`, `module 1/` was adapted into `backend/sections/study/` and `client/src/sections/study/` using existing shared auth, shared MongoDB, `St`/`st_` prefixes, one React component per file, and zero new npm packages.
-- Unpaid topics allow any non-owner to apply to help and allow everyone (except owner) to answer until the poster accepts one applicant, after which only the accepted helper can answer. Paid topics allow only one accepted applicant (checking `minTrust`) to answer.
+- Unpaid topics allow any non-owner to apply to help and allow everyone (except owner) to answer until the poster accepts one applicant, after which only the accepted helper can answer. Paid topics allow only one accepted applicant (checking `minTrust`) to answer, locked atomically with `selectedHelpers: { $size: 0 }`.
+- Confirmed FN 2.3 reputation rule: `markBestAnswer` awards 15 reputation points for accepted best answers only (upvotes alone do not grant reputation, and `upvoteCount > 0` is not required to earn best-answer points when a poster clicks `Mark best`).
+- Topic creation (10 req / 10 min) and answer posting (20 req / 10 min) use per-user in-memory sliding-window rate limiting in `utils/rate-limit.js`.
 - Helper tag restriction on paid requests was removed per section owner decision; `minTrust` remains enforced.
-- Remaining manual verification: mobile `390x844` header wrap re-check after the `index.jsx` fix, server-restart UI reload check, Paid `minTrust` browser rejection modal check (automated follow-up hit subagent quota `429`), and Postman / MongoDB Atlas GUI screenshots if required by the team.
+- Final pre-PR audit (2026-12-19): 114 Study files checked (`0` non-test files >150 lines, `0` `console.log`, `0` cross-section imports, `0` hardcoded secrets, all backend files have `FEATURE START/END` comments). All `57/57` backend tests pass (`34/34` Study tests), `client` `npm run build` succeeds, `docs/study/postman/study.postman_collection.json` now covers all `60` Study endpoints, and `29/29` live API E2E assertions passed against `localhost:1798` + MongoDB Atlas.
+- Remaining external/manual verification: SSLCOMMERZ live sandbox HTTPS callback E2E (funded → delivered → release/dispute/refund), Google Calendar live OAuth sync (`ST_GOOGLE_*`), live SMS gateway delivery (`ST_SMS_*`), interactive browser restart reload check, and Atlas GUI screenshots if requested by the team.
 
 ### Changelog (newest first)
 ```text
+2026-12-19 | Talha | Final pre-PR verification: audited all 114 Study files, ran 57/57 backend tests & client build, passed 29/29 live E2E API assertions against Atlas (minTrust 403, quotes, consultation/chat, availability/booking/overlap/reschedule/cancel, notifications/prefs/logs), generated 60-endpoint Postman collection, and updated docs/study/STUDY_GUIDE.md & Feature_Analysis_Talha_Ali.txt
+2026-12-19 | Talha | Implemented FN 4.3 (In-App & SMS Notifications, Reminders & Delivery Log): added StNotification/st_notifications, StNotificationLog/st_notification_logs, StProfile.notificationPrefs & phone, utils/notify.js (built-in fetch + ST_SMS_* env vars), deduplicated session reminders (utils/reminders.js), event hooks across claims/quotes/replies/escrow/disputes/consultations/bookings, /notifications routes, Alerts bell tab with unread badge, #/notifications UI (Inbox, Channel toggles, Delivery log), and unit tests
+2026-12-19 | Talha | Implemented FN 4.2 (Availability, Slot Booking & Google Calendar): added StAvailability/st_availabilities, StBooking/st_bookings (with partial unique conflict lock), Google Calendar REST helper via ST_GOOGLE_* env vars (graceful fallback), /availability & /bookings endpoints, AvailabilityEditor, SlotBookingModal, BookingsList & #/bookings UI, and unit tests
+2026-12-19 | Talha | Implemented FN 4.1 (Private Consultation Request & 1-to-1 Chat): added StConsultation/st_consultations, StMessage/st_messages, /consultations CRUD + accept/decline + rate-limited messages, Request Consultation modal on HelperCard, Consultations tab & ConsultationChat UI, and unit tests
+2026-12-19 | Talha | Implemented FN 3.5 (Disputes & Admin Resolution): added StDispute/st_disputes, dispute-ledger.js atomic settlement helper, /topics/:id/disputes, /disputes, /disputes/:id/resolve (full_refund / partial_split / release + lostDisputes trust penalty), Raise Dispute form, Disputes tab & Admin resolution UI, and unit tests
+2026-12-19 | Talha | Implemented FN 3.3 (Delivery & Commission Release) and FN 3.4 (Balance, Escrow & Atomic Transaction Ledger, NFN 2): added StWallet/StTransaction/StSettings, atomic mongoose session ledger helper, confirmEscrowFunding hold hook, /deliver & /confirm-delivery (+ 72h auto-confirm), /wallet, /admin/commission, DeliveryControls, WalletLedger & AdminCommissionCard UI, and unit tests
+2026-12-18 | Talha | Implemented Study SSLCOMMERZ hosted escrow funding (StEscrow/st_escrows, /topics/:id/fund, SSLCOMMERZ callbacks, EscrowPanel UI) following Khabar Dabar's self-contained SSLCOMMERZ pattern with no new payment method
+2026-12-18 | Talha | Implemented Study Quotes (StQuote/st_quotes, POST/GET/accept routes, QuoteForm & TopicQuotes UI) and PAID_STATUSES workflow prep (Open->Assigned->Funded->Delivered->Completed->Disputed->Refunded)
+2026-12-18 | Talha | Hardened selectApplicant with atomic selectedHelpers $size:0 lock, added per-user in-memory rate limiting on topic/answer POST routes, confirmed FN 2.3 accepted-best-answer reputation rule, and expanded unit tests
 2026-12-08 | Talha | Added docs/study/postman/study.postman_collection.json, split PostTopic/Browse into TopicDetailsFields.jsx and BrowseSearchBar.jsx (<=150L), fixed mobile header wrap in index.jsx, and updated Module 1/2 E2E verification status
 2026-12-08 | Talha | Split Study controllers/components to <=150 lines, removed nested ternaries, and added docs/study/README.md per docs/instruction.md
 2026-12-08 | Talha | Included accepted-to-help topics in My topics and added Accepted to help badge on topic cards

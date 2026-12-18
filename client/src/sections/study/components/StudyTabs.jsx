@@ -1,9 +1,11 @@
 // This component renders the Study Section navigation tabs and live topic/bookmark counts.
 import { useEffect, useState } from "react";
-import { studyApi } from "../api";
+import { getStudyAuth, studyApi } from "../api";
 
 // Displays navigation tabs across All topics, Resolved library, Bookmarks, Resources, and My topics.
 export default function StudyTabs({ active, refreshKey }) {
+  const { user } = getStudyAuth();
+  const isAdmin = ["admin", "campus_admin"].includes(user?.role);
   const [counts, setCounts] = useState({});
 
   useEffect(() => {
@@ -13,9 +15,10 @@ export default function StudyTabs({ active, refreshKey }) {
       studyApi.topics({ limit: 1, status: "Resolved" }).then((r) => r.total),
       studyApi.bookmarks().then((r) => r.total),
       studyApi.resources({}).then((r) => r.total),
+      studyApi.notifications({ limit: 1 }).then((r) => r.unreadCount || 0).catch(() => 0),
     ])
-      .then(([all, resolved, bookmarks, resources]) => {
-        if (live) setCounts({ all, resolved, bookmarks, resources });
+      .then(([all, resolved, bookmarks, resources, unread]) => {
+        if (live) setCounts({ all, resolved, bookmarks, resources, unread });
       })
       .catch(() => {});
     return () => {
@@ -28,6 +31,11 @@ export default function StudyTabs({ active, refreshKey }) {
     { key: "resolved", label: "Resolved library", href: "#/resolved", count: counts.resolved },
     { key: "bookmarks", label: "Bookmarks", href: "#/?tab=bookmarks", count: counts.bookmarks },
     { key: "resources", label: "Resources", href: "#/resources", count: counts.resources },
+    { key: "wallet", label: "Balance & Ledger", href: "#/wallet" },
+    { key: "consultations", label: "Consultations", href: "#/consultations" },
+    { key: "bookings", label: "Sessions", href: "#/bookings" },
+    { key: "disputes", label: isAdmin ? "Disputes (Admin)" : "Disputes", href: "#/disputes" },
+    { key: "notifications", label: "Alerts", href: "#/notifications", count: counts.unread, bell: true },
     { key: "mine", label: "My topics", href: "#/?tab=mine" },
   ];
 
@@ -42,9 +50,20 @@ export default function StudyTabs({ active, refreshKey }) {
               active === tab.key ? "border-kd-ink text-kd-ink" : "border-transparent text-kd-mute hover:text-kd-ink"
             }`}
           >
+            {tab.bell && (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 shrink-0" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0h6Z" />
+              </svg>
+            )}
             {tab.label}
             {tab.count !== undefined && (
-              <span className="rounded-md bg-neutral-100 px-1.5 text-xs text-kd-mute tabular-nums">{tab.count}</span>
+              <span
+                className={`rounded-md px-1.5 text-xs tabular-nums ${
+                  tab.bell && tab.count > 0 ? "bg-indigo-600 text-white font-semibold" : "bg-neutral-100 text-kd-mute"
+                }`}
+              >
+                {tab.count}
+              </span>
             )}
           </a>
         ))}

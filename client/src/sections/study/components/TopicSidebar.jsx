@@ -17,12 +17,12 @@ export default function TopicSidebar({ topic }) {
   return (
     <aside className="space-y-4">
       {topic.selectedHelpers?.length > 0 ? (
-        topic.selectedHelpers.map((helper) => <HelperCard key={helper._id} helper={helper} claimed={topic.claimedBy?._id === helper._id} />)
+        topic.selectedHelpers.map((helper) => <HelperCard key={helper._id} helper={helper} claimed={topic.claimedBy?._id === helper._id} topicId={topic._id} />)
       ) : (
         <div className={`${stCard} p-5`}>
           <h3 className="font-semibold">No helper accepted yet</h3>
           <p className="mt-1.5 text-sm text-kd-mute">
-            {isPaid ? "Apply to help; the poster picks one helper." : "Anyone can answer right now, or apply so the poster can pick one helper."}
+            {isPaid ? "Submit a quote; the poster compares quotes and assigns one helper." : "Anyone can answer right now, or apply so the poster can pick one helper."}
           </p>
         </div>
       )}
