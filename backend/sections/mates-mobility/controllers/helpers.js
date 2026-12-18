@@ -16,7 +16,11 @@ export function isValidId(id) {
 
 // This function checks whether the current user has admin moderation access.
 export function isAdminUser(user) {
-  return Boolean(user && ["admin", "campus_admin"].includes(user.role));
+  return Boolean(
+    user &&
+    (user.role === "campus_admin" ||
+      (user.role === "admin" && user.section === "mates-mobility"))
+  );
 }
 
 // This function checks if a user is currently suspended in Mates & Mobility.
