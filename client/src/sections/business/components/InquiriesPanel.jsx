@@ -40,7 +40,7 @@ export default function InquiriesPanel({ showError, showNotice }) {
         {inquiries.map((inquiry) => {
           const last = inquiry.messages[inquiry.messages.length - 1];
           return (
-            <button key={inquiry._id} type="button" onClick={() => setOpenId(inquiry._id)} className={`${ui.card} text-left hover:border-purple-300`}>
+            <button key={inquiry._id} type="button" onClick={() => setOpenId(inquiry._id)} className={`${ui.card} text-left hover:bg-stone-50`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong>{inquiry.subject}</strong>
                 <StatusBadge status={inquiry.status} />

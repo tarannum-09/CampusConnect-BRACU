@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { bzApi } from "../api";
 import { ui } from "../constants";
 import { money } from "../utils";
+import Picture from "./Picture";
 import ProductForm from "./ProductForm";
 
 export default function OwnerProducts({ business, categories, onBack, showError, showNotice }) {
@@ -50,7 +51,7 @@ export default function OwnerProducts({ business, categories, onBack, showError,
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <button type="button" className={ui.button} onClick={onBack}>← My businesses</button>
-        <h2 className="text-lg font-bold">{business.businessName}: products</h2>
+        <h2 className="font-serif text-xl text-stone-900">{business.businessName}: products</h2>
         <button type="button" className={ui.primary} onClick={() => setEditing("new")}>+ Add item</button>
       </div>
       {editing && (
@@ -60,7 +61,7 @@ export default function OwnerProducts({ business, categories, onBack, showError,
       <div className="grid gap-3">
         {products.map((product) => (
           <article key={product._id} className={`${ui.card} flex flex-wrap items-center gap-3`}>
-            {product.productImage && <img src={product.productImage} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+            <Picture src={product.productImage} alt={product.productName} className="h-20 w-20 rounded-2xl object-cover" fallbackClass="h-20 w-20 rounded-2xl" />
             <div className="min-w-0 flex-1">
               <h3 className="font-semibold">{product.productName}</h3>
               <p className={ui.muted}>{money(product.price)} · Stock {product.stockQuantity} · {product.images?.length || 0} image(s)</p>

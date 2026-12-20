@@ -4,6 +4,7 @@ import { bzApi } from "../api";
 import { ui } from "../constants";
 import BusinessForm from "./BusinessForm";
 import OwnerProducts from "./OwnerProducts";
+import Picture from "./Picture";
 import StarRating from "./StarRating";
 import StatusBadge from "./StatusBadge";
 
@@ -43,29 +44,27 @@ export default function MyBusinessPanel({ categories, showError, showNotice }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">My businesses</h2>
+        <h2 className="font-serif text-xl text-stone-900">My businesses</h2>
         <button type="button" className={ui.primary} onClick={() => setEditing("new")}>+ New business</button>
       </div>
       {businesses.length === 0 && <p className={ui.muted}>You have no business yet. Create one; an admin approves it before it is public.</p>}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {businesses.map((business) => (
-          <article key={business._id} className={ui.card}>
-            <div className="flex items-start gap-3">
-              {business.logo && <img src={business.logo} alt="" className="h-14 w-14 rounded-xl object-cover" />}
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-bold">{business.businessName}</h3>
-                  <StatusBadge status={business.status} />
-                </div>
-                <p className={ui.muted}>{business.category}</p>
-                {business.status === "approved" && <StarRating value={business.averageRating} count={business.ratingCount} />}
+          <article key={business._id} className="overflow-hidden rounded-3xl bg-white shadow-[0_1px_2px_rgba(60,40,20,0.04),0_8px_24px_rgba(60,40,20,0.06)]">
+            <Picture src={business.logo} alt={business.businessName} className="block aspect-[16/9] w-full object-cover" fallbackClass="aspect-[16/9]" />
+            <div className="p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-serif text-xl text-stone-900">{business.businessName}</h3>
+                <StatusBadge status={business.status} />
               </div>
-            </div>
-            {business.status === "rejected" && <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-800">Rejected: {business.rejectionReason}. Edit and save to send it again.</p>}
-            {business.status === "pending" && <p className="mt-2 text-sm text-amber-800">Waiting for admin approval.</p>}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className={ui.button} onClick={() => setEditing(business)}>Edit profile</button>
-              <button type="button" className={ui.primary} disabled={business.status !== "approved"} onClick={() => setProductsOf(business)}>Manage products</button>
+              <p className={ui.muted}>{business.category}</p>
+              {business.status === "approved" && <StarRating value={business.averageRating} count={business.ratingCount} />}
+              {business.status === "rejected" && <p className="mt-2 rounded-xl bg-red-50 p-2 text-sm text-red-800">Rejected: {business.rejectionReason}. Edit and save to send it again.</p>}
+              {business.status === "pending" && <p className="mt-2 text-sm text-amber-800">Waiting for admin approval.</p>}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" className={ui.button} onClick={() => setEditing(business)}>Edit profile</button>
+                <button type="button" className={ui.primary} disabled={business.status !== "approved"} onClick={() => setProductsOf(business)}>Manage products</button>
+              </div>
             </div>
           </article>
         ))}

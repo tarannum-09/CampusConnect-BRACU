@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { bzApi } from "../api";
 import { ui } from "../constants";
 import { dateText } from "../utils";
+import Picture from "./Picture";
 
 export default function AdminApprovals({ showError, showNotice }) {
   const [businesses, setBusinesses] = useState([]);
@@ -37,13 +38,13 @@ export default function AdminApprovals({ showError, showNotice }) {
 
   return (
     <div>
-      <h2 className="mb-4 text-lg font-bold">Pending business approvals ({businesses.length})</h2>
+      <h2 className="mb-4 font-serif text-xl text-stone-900">Pending business approvals ({businesses.length})</h2>
       {businesses.length === 0 && <p className={ui.muted}>Nothing to review.</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {businesses.map((business) => (
           <article key={business._id} className={ui.card}>
             <div className="flex gap-3">
-              {business.logo && <img src={business.logo} alt="" className="h-14 w-14 rounded-xl object-cover" />}
+              <Picture src={business.logo} alt={business.businessName} className="h-14 w-14 rounded-2xl object-cover" fallbackClass="h-14 w-14 rounded-2xl" />
               <div>
                 <h3 className="font-bold">{business.businessName}</h3>
                 <p className={ui.muted}>{business.category} · by {business.owner?.name || "unknown"} ({business.owner?.email})</p>

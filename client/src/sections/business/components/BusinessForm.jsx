@@ -37,7 +37,7 @@ export default function BusinessForm({ business, categories, onSaved, onCancel, 
 
   return (
     <form onSubmit={submit} className={`${ui.card} grid gap-3 sm:grid-cols-2`}>
-      <h2 className="text-lg font-bold sm:col-span-2">{business ? "Edit business" : "New business profile"}</h2>
+      <h2 className="font-serif text-xl text-stone-900 sm:col-span-2">{business ? "Edit business" : "New business profile"}</h2>
       <label className={ui.label}>Business name *
         <input className={ui.input} value={form.businessName} onChange={(e) => setField("businessName", e.target.value)} maxLength={120} required />
       </label>

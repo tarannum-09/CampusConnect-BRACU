@@ -46,7 +46,7 @@ export default function OwnerOrders({ showError, showNotice }) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Orders to my businesses</h2>
+        <h2 className="font-serif text-xl text-stone-900">Orders to my businesses</h2>
         <div className="flex gap-2">
           <select className={`${ui.input} mt-0 w-40`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter by status">
             <option value="">All statuses</option>

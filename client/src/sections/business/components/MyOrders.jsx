@@ -36,7 +36,7 @@ export default function MyOrders({ showError, showNotice }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold">My orders</h2>
+        <h2 className="font-serif text-xl text-stone-900">My orders</h2>
         <button type="button" className={ui.button} onClick={load}>Refresh</button>
       </div>
       {orders.length === 0 && <p className={ui.muted}>You have not ordered anything yet.</p>}

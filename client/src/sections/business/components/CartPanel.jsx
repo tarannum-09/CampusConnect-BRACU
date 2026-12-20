@@ -47,7 +47,7 @@ export default function CartPanel({ cart, setQuantity, clearCart, onOrdered, sho
     <div className="grid gap-4 lg:grid-cols-2">
       <section className={ui.card}>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Cart · {cart.business.businessName}</h2>
+          <h2 className="font-serif text-xl text-stone-900">Cart · {cart.business.businessName}</h2>
           <button type="button" className={ui.danger} onClick={clearCart}>Empty cart</button>
         </div>
         {cart.items.map((row) => (
@@ -63,11 +63,11 @@ export default function CartPanel({ cart, setQuantity, clearCart, onOrdered, sho
             </div>
           </div>
         ))}
-        <p className="mt-3 text-right text-lg font-bold">Total {money(total)}</p>
+        <p className="mt-3 text-right font-serif text-xl text-stone-900">Total {money(total)}</p>
       </section>
 
       <form onSubmit={placeOrder} className={`${ui.card} grid gap-3`}>
-        <h2 className="text-lg font-bold">Order details</h2>
+        <h2 className="font-serif text-xl text-stone-900">Order details</h2>
         <label className={ui.label}>Pickup or delivery
           <select className={ui.input} value={fulfillment} onChange={(e) => setFulfillment(e.target.value)}>
             <option value="pickup">Pickup (cash on pickup)</option>

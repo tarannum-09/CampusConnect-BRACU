@@ -54,7 +54,7 @@ export default function InquiryThread({ inquiryId, onBack, showError, showNotice
       <button type="button" className={`${ui.button} mb-4`} onClick={onBack}>← All inquiries</button>
       <div className={`${ui.card} mb-3`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">{inquiry.subject}</h2>
+          <h2 className="font-serif text-xl text-stone-900">{inquiry.subject}</h2>
           <StatusBadge status={inquiry.status} />
         </div>
         <p className={ui.muted}>{inquiry.business?.businessName}{inquiry.product ? ` · ${inquiry.product.productName}` : ""} · customer: {inquiry.customer?.name}</p>
@@ -63,7 +63,7 @@ export default function InquiryThread({ inquiryId, onBack, showError, showNotice
         {inquiry.messages.map((item) => {
           const mine = item.senderRole === myRole;
           return (
-            <div key={item._id} className={`max-w-[85%] rounded-2xl p-3 text-sm ${mine ? "justify-self-end bg-purple-700 text-white" : "justify-self-start bg-stone-100"}`}>
+            <div key={item._id} className={`max-w-[85%] rounded-2xl p-3 text-sm ${mine ? "justify-self-end bg-[#b5482f] text-white" : "justify-self-start bg-stone-100"}`}>
               <p className="text-xs font-semibold opacity-80">{item.sender?.name || item.senderRole} ({item.senderRole}) · {dateText(item.sentAt)}</p>
               <p className="mt-1 whitespace-pre-wrap">{item.message}</p>
             </div>

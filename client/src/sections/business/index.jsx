@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getAuth } from "../../shared/authApi";
 import { bzApi } from "./api";
+import { ui } from "./constants";
 import AdminApprovals from "./components/AdminApprovals";
 import AnalyticsPanel from "./components/AnalyticsPanel";
 import BrowsePanel from "./components/BrowsePanel";
@@ -87,13 +88,17 @@ export default function BusinessSection() {
   const shared = { showError, showNotice };
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-6 sm:px-6">
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className={ui.page}>
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <a href="/dashboard" className="text-sm text-stone-500 hover:underline">← Dashboard</a>
-          <h1 className="text-2xl font-bold">Business Section</h1>
-          <p className="text-sm text-stone-500">Student and campus businesses: buy, ask, review, and run your own shop.</p>
+          <a href="/dashboard" className="text-sm text-stone-500 hover:text-stone-900">← CampusConnect</a>
+          <h1 className="mt-1 font-serif text-4xl text-stone-900">Campus Market</h1>
+          <p className="mt-1 text-stone-500">Small shops run by BRACU students: cakes, crafts, tutoring and more.</p>
         </div>
+        {cartCount > 0 && tab !== "cart" && (
+          <button type="button" className={ui.primary} onClick={() => changeTab("cart")}>Cart · {cartCount}</button>
+        )}
       </header>
       <SectionTabs tab={tab} onChange={changeTab} isAdmin={isAdmin} cartCount={cartCount} />
       <MessageBanner error={error} notice={notice} onClose={() => { setError(""); setNotice(""); }} />
@@ -107,5 +112,6 @@ export default function BusinessSection() {
       {tab === "analytics" && <AnalyticsPanel showError={showError} />}
       {tab === "approvals" && isAdmin && <AdminApprovals {...shared} />}
     </main>
+    </div>
   );
 }

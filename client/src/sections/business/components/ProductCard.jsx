@@ -1,33 +1,37 @@
-// Module 2: one product in search results or on a business page, with "Add to cart".
-import { ui } from "../constants";
+// Module 2: one item shown as a "pin" - big photo, name, shop and price; "Add to cart" appears on the photo.
 import { money } from "../utils";
+import Picture from "./Picture";
 import StarRating from "./StarRating";
 
-export default function ProductCard({ product, businessName, onAdd, onOpenBusiness }) {
+export default function ProductCard({ product, onAdd, onOpenBusiness }) {
+  const shop = product.business && typeof product.business === "object" ? product.business : null;
   return (
-    <article className={`${ui.card} flex flex-col`}>
-      {product.productImage
-        ? <img src={product.productImage} alt={product.productName} className="h-40 w-full rounded-xl bg-stone-100 object-cover" />
-        : <div className="flex h-40 items-center justify-center rounded-xl bg-purple-50 text-purple-300">No image</div>}
-      {product.images?.length > 1 && (
-        <div className="mt-2 flex gap-1">
-          {product.images.slice(1).map((image, index) => <img key={index} src={image} alt="" className="h-10 w-10 rounded object-cover" />)}
-        </div>
-      )}
-      <h3 className="mt-2 font-semibold">{product.productName}</h3>
-      {onOpenBusiness && product.business && (
-        <button type="button" className="text-left text-sm text-purple-700 underline" onClick={() => onOpenBusiness(product.business._id)}>
-          {product.business.businessName}
-        </button>
-      )}
-      {onOpenBusiness && product.business && <StarRating value={product.business.averageRating} count={product.business.ratingCount} />}
-      {!onOpenBusiness && businessName && <p className={ui.muted}>{businessName}</p>}
-      <p className="mt-1 line-clamp-3 flex-1 text-sm text-stone-600">{product.description}</p>
-      <div className="mt-3 flex items-center justify-between">
-        <strong>{money(product.price)}</strong>
-        <span className={ui.muted}>{product.stockQuantity} left</span>
+    <article className="group mb-5 break-inside-avoid">
+      <div className="relative overflow-hidden rounded-3xl bg-[#efe6dc]">
+        <Picture src={product.productImage} alt={product.productName} className="block h-auto w-full transition duration-300 group-hover:scale-[1.03]" />
+        {onAdd && (
+          <button
+            type="button"
+            onClick={() => onAdd(product)}
+            className="absolute bottom-3 right-3 rounded-full bg-white/95 px-4 py-2 text-sm font-medium text-stone-900 shadow-sm transition hover:bg-[#b5482f] hover:text-white sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            + Add to cart
+          </button>
+        )}
+        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-stone-900">{money(product.price)}</span>
       </div>
-      {onAdd && <button type="button" className={`${ui.primary} mt-3`} onClick={() => onAdd(product)}>Add to cart</button>}
+      <div className="px-1 pt-2">
+        <h3 className="text-[15px] font-medium leading-snug text-stone-900">{product.productName}</h3>
+        {shop && onOpenBusiness && (
+          <button type="button" className="mt-0.5 flex items-center gap-2 text-left text-sm text-stone-500 hover:text-stone-900" onClick={() => onOpenBusiness(shop._id)}>
+            <Picture src={shop.logo} alt={shop.businessName} className="h-5 w-5 rounded-full object-cover" fallbackClass="h-5 w-5 rounded-full text-xs" />
+            {shop.businessName}
+          </button>
+        )}
+        {shop && onOpenBusiness && <StarRating value={shop.averageRating} count={shop.ratingCount} />}
+        {!onOpenBusiness && product.description && <p className="mt-0.5 text-sm text-stone-500">{product.description}</p>}
+        <p className="mt-0.5 text-xs text-stone-400">{product.stockQuantity} left</p>
+      </div>
     </article>
   );
 }
