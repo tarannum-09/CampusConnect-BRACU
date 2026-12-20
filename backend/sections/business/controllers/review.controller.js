@@ -1,246 +1,56 @@
-import mongoose from "mongoose";
-import { BzReview } from "../models/review.model.js";
+// Module 2, feature 3: after a Completed order the buyer gives 1-5 stars and a short review.
+// Each business keeps an average rating computed from all of its reviews.
 import { BzBusiness } from "../models/business.model.js";
-import { BzProduct } from "../models/product.model.js";
+import { BzOrder } from "../models/order.model.js";
+import { BzReview } from "../models/review.model.js";
+import { LIMITS } from "../config/constants.js";
+import { cleanText, getUserId, isValidId } from "./helpers.js";
 
-const getUserId = (req) =>
-  req.user?.id || req.user?._id || req.user?.userId;
-
-const validId = (id) => mongoose.Types.ObjectId.isValid(id);
-
-// Business order collection is separate from Khabar Dabar orders.
-async function getCompletedBusinessOrder(orderId, buyerId) {
-  if (!validId(orderId)) return null;
-
-  const order = await mongoose.connection
-    .collection("bz_orders")
-    .findOne({
-      _id: new mongoose.Types.ObjectId(orderId),
-    });
-
-  if (!order) return null;
-
-  const buyer =
-    order.buyer || order.buyerId || order.userId;
-
-  const status = String(order.status || "").toLowerCase();
-
-  if (
-    String(buyer) !== String(buyerId) ||
-    status !== "completed"
-  ) {
-    return null;
-  }
-
-  return order;
+// Recalculate a business's average rating and review count from all its reviews.
+async function refreshAverageRating(businessId) {
+  const reviews = await BzReview.find({ business: businessId }).select("rating");
+  let total = 0;
+  for (const review of reviews) total += review.rating;
+  const averageRating = reviews.length ? Math.round((total / reviews.length) * 10) / 10 : 0;
+  await BzBusiness.updateOne({ _id: businessId }, { $set: { averageRating, ratingCount: reviews.length } });
+  return { averageRating, ratingCount: reviews.length };
 }
 
-// ==========================================
-// CREATE REVIEW
-// ==========================================
+// ===== FEATURE: Ratings and reviews - START =====
+// Submit one review for one of my Completed orders.
+export async function createReview(req, res) {
+  const me = getUserId(req);
+  const { orderId } = req.body;
+  const rating = Number(req.body.rating);
+  const comment = cleanText(req.body.comment);
 
-export async function createReview(req, res, next) {
-  try {
-    const buyerId = getUserId(req);
-
-    const {
-      orderId,
-      businessId,
-      productId,
-      rating,
-      comment,
-    } = req.body;
-
-    if (!validId(orderId) || !validId(businessId)) {
-      return res.status(400).json({
-        message: "Valid order and business IDs are required.",
-      });
-    }
-
-    if (
-      !Number.isInteger(Number(rating)) ||
-      Number(rating) < 1 ||
-      Number(rating) > 5
-    ) {
-      return res.status(400).json({
-        message: "Rating must be a whole number between 1 and 5.",
-      });
-    }
-
-    if (typeof comment !== "string" || comment.length > 1000) {
-      return res.status(400).json({
-        message: "Review must be 1000 characters or less.",
-      });
-    }
-
-    const order = await getCompletedBusinessOrder(
-      orderId,
-      buyerId
-    );
-
-    if (!order) {
-      return res.status(403).json({
-        message:
-          "Only the buyer of a completed business order can review it.",
-      });
-    }
-
-    const business = await BzBusiness.findOne({
-      _id: businessId,
-      status: "approved",
-    });
-
-    if (!business) {
-      return res.status(404).json({
-        message: "Approved business not found.",
-      });
-    }
-
-    const orderBusiness =
-      order.business || order.businessId;
-
-    if (String(orderBusiness) !== String(businessId)) {
-      return res.status(403).json({
-        message: "This order does not belong to this business.",
-      });
-    }
-
-    let product = null;
-
-    if (productId) {
-      if (!validId(productId)) {
-        return res.status(400).json({
-          message: "Invalid product ID.",
-        });
-      }
-
-      product = await BzProduct.findOne({
-        _id: productId,
-        business: businessId,
-      });
-
-      if (!product) {
-        return res.status(404).json({
-          message: "Product not found.",
-        });
-      }
-    }
-
-    const review = await BzReview.create({
-      business: businessId,
-      product: product?._id || null,
-      order: orderId,
-      buyer: buyerId,
-      rating: Number(rating),
-      comment: comment.trim(),
-    });
-
-    const stats = await BzReview.aggregate([
-      {
-        $match: {
-          business: business._id,
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          averageRating: { $avg: "$rating" },
-          ratingCount: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const averageRating = stats[0]?.averageRating || 0;
-    const ratingCount = stats[0]?.ratingCount || 0;
-
-    await BzBusiness.updateOne(
-      { _id: business._id },
-      {
-        $set: {
-          averageRating: Number(averageRating.toFixed(2)),
-          ratingCount,
-        },
-      }
-    );
-
-    return res.status(201).json({
-      success: true,
-      message: "Review submitted successfully.",
-      review,
-      averageRating: Number(averageRating.toFixed(2)),
-      ratingCount,
-    });
-  } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        message: "You have already reviewed this order.",
-      });
-    }
-
-    next(error);
+  if (!isValidId(orderId)) return res.status(400).json({ message: "Choose a completed order" });
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return res.status(400).json({ message: "Rating must be a whole number from 1 to 5" });
   }
+  if (comment.length > LIMITS.maxReviewLength) {
+    return res.status(400).json({ message: `Review must be under ${LIMITS.maxReviewLength} characters` });
+  }
+
+  const order = await BzOrder.findOne({ _id: orderId, buyer: me });
+  if (!order) return res.status(404).json({ message: "Order not found" });
+  if (order.status !== "completed") {
+    return res.status(400).json({ message: "You can review only after the order is Completed" });
+  }
+  const already = await BzReview.findOne({ order: order._id });
+  if (already) return res.status(409).json({ message: "You already reviewed this order" });
+
+  const review = await BzReview.create({ business: order.business, order: order._id, buyer: me, rating, comment });
+  const summary = await refreshAverageRating(order.business);
+  res.status(201).json({ message: "Thank you for your review", review, ...summary });
 }
 
-// ==========================================
-// GET BUSINESS REVIEWS
-// ==========================================
-
-export async function getBusinessReviews(req, res, next) {
-  try {
-    const { businessId } = req.params;
-
-    if (!validId(businessId)) {
-      return res.status(400).json({
-        message: "Invalid business ID.",
-      });
-    }
-
-    const business = await BzBusiness.findOne({
-      _id: businessId,
-      status: "approved",
-    }).select("businessName averageRating ratingCount");
-
-    if (!business) {
-      return res.status(404).json({
-        message: "Business not found.",
-      });
-    }
-
-    const reviews = await BzReview.find({
-      business: businessId,
-    })
-      .populate("buyer", "name")
-      .populate("product", "productName")
-      .sort({ createdAt: -1 });
-
-    return res.json({
-      success: true,
-      business,
-      reviews,
-    });
-  } catch (error) {
-    next(error);
-  }
+// List all reviews of one business, newest first.
+export async function getBusinessReviews(req, res) {
+  if (!isValidId(req.params.businessId)) return res.status(400).json({ message: "Invalid business ID" });
+  const reviews = await BzReview.find({ business: req.params.businessId })
+    .populate("buyer", "name")
+    .sort({ createdAt: -1 });
+  res.json({ reviews });
 }
-
-// ==========================================
-// GET MY REVIEWS
-// ==========================================
-
-export async function getMyReviews(req, res, next) {
-  try {
-    const reviews = await BzReview.find({
-      buyer: getUserId(req),
-    })
-      .populate("business", "businessName")
-      .populate("product", "productName")
-      .sort({ createdAt: -1 });
-
-    return res.json({
-      success: true,
-      reviews,
-    });
-  } catch (error) {
-    next(error);
-  }
-}
+// ===== FEATURE: Ratings and reviews - END =====

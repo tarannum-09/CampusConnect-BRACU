@@ -1,277 +1,110 @@
-import mongoose from "mongoose";
-import { BzInquiry } from "../models/inquiry.model.js";
+// Module 2, feature 2: a user asks a business owner about an item; both reply in one thread.
 import { BzBusiness } from "../models/business.model.js";
 import { BzProduct } from "../models/product.model.js";
+import { BzInquiry } from "../models/inquiry.model.js";
+import { User } from "../../../models/user.model.js";
+import { LIMITS } from "../config/constants.js";
+import { cleanText, getUserId, isValidId, sendEmailSafely } from "./helpers.js";
 
-const getUserId = (req) =>
-  req.user?.id || req.user?._id || req.user?.userId;
-
-const validId = (id) => mongoose.Types.ObjectId.isValid(id);
-
-// ==========================================
-// CREATE INQUIRY
-// ==========================================
-
-export async function createInquiry(req, res, next) {
-  try {
-    const customerId = getUserId(req);
-    const { businessId, productId, subject, message } = req.body;
-
-    if (!validId(businessId)) {
-      return res.status(400).json({ message: "Invalid business ID." });
-    }
-
-    if (!message?.trim()) {
-      return res.status(400).json({ message: "Message is required." });
-    }
-
-    const business = await BzBusiness.findOne({
-      _id: businessId,
-      status: "approved",
-    });
-
-    if (!business) {
-      return res.status(404).json({ message: "Business not found." });
-    }
-
-    if (String(business.owner) === String(customerId)) {
-      return res.status(403).json({
-        message: "You cannot send an inquiry to your own business.",
-      });
-    }
-
-    let product = null;
-
-    if (productId) {
-      if (!validId(productId)) {
-        return res.status(400).json({ message: "Invalid product ID." });
-      }
-
-      product = await BzProduct.findOne({
-        _id: productId,
-        business: businessId,
-      });
-
-      if (!product) {
-        return res.status(404).json({
-          message: "Product not found in this business.",
-        });
-      }
-    }
-
-    const inquiry = await BzInquiry.create({
-      business: business._id,
-      product: product?._id || null,
-      customer: customerId,
-      owner: business.owner,
-      subject: subject?.trim() || "Product inquiry",
-      messages: [{
-        sender: customerId,
-        senderRole: "customer",
-        message: message.trim(),
-      }],
-    });
-
-    const populated = await BzInquiry.findById(inquiry._id)
-      .populate("customer", "name email")
-      .populate("owner", "name email")
-      .populate("business", "businessName logo")
-      .populate("product", "productName price");
-
-    return res.status(201).json({
-      success: true,
-      message: "Inquiry sent successfully.",
-      inquiry: populated,
-    });
-  } catch (error) {
-    next(error);
-  }
+// Check message text. Returns an error message, or "" when the text is fine.
+function checkMessage(text) {
+  if (!text) return "Write a message first";
+  if (text.length > LIMITS.maxMessageLength) return `Message must be under ${LIMITS.maxMessageLength} characters`;
+  return "";
 }
 
-// ==========================================
-// GET CUSTOMER INQUIRIES
-// ==========================================
-
-export async function getMyInquiries(req, res, next) {
-  try {
-    const userId = getUserId(req);
-
-    const inquiries = await BzInquiry.find({
-      customer: userId,
-    })
-      .populate("business", "businessName logo")
-      .populate("product", "productName price")
-      .populate("messages.sender", "name email")
-      .sort({ updatedAt: -1 });
-
-    return res.json({
-      success: true,
-      inquiries,
-    });
-  } catch (error) {
-    next(error);
-  }
+// Find an inquiry the logged-in user takes part in (as customer or owner), or null.
+async function findMyInquiry(req) {
+  if (!isValidId(req.params.id)) return null;
+  const me = getUserId(req);
+  return BzInquiry.findOne({ _id: req.params.id, $or: [{ customer: me }, { owner: me }] });
 }
 
-// ==========================================
-// GET OWNER INBOX
-// ==========================================
+// ===== FEATURE: Inquiries and reply threads - START =====
+// Start a new inquiry to an approved business, optionally about one product.
+export async function createInquiry(req, res) {
+  const me = getUserId(req);
+  const { businessId, productId } = req.body;
+  const message = cleanText(req.body.message);
+  const problem = checkMessage(message);
+  if (problem) return res.status(400).json({ message: problem });
+  if (!isValidId(businessId)) return res.status(400).json({ message: "Choose a business" });
 
-export async function getOwnerInquiries(req, res, next) {
-  try {
-    const userId = getUserId(req);
+  const business = await BzBusiness.findOne({ _id: businessId, status: "approved" });
+  if (!business) return res.status(404).json({ message: "Business not found" });
+  if (String(business.owner) === me) return res.status(400).json({ message: "You cannot ask your own business" });
 
-    const inquiries = await BzInquiry.find({
-      owner: userId,
-    })
-      .populate("customer", "name email")
-      .populate("business", "businessName logo")
-      .populate("product", "productName price")
-      .populate("messages.sender", "name email")
-      .sort({ updatedAt: -1 });
-
-    return res.json({
-      success: true,
-      inquiries,
-    });
-  } catch (error) {
-    next(error);
+  let product = null;
+  if (productId) {
+    if (!isValidId(productId)) return res.status(400).json({ message: "Invalid product ID" });
+    product = await BzProduct.findOne({ _id: productId, business: business._id });
+    if (!product) return res.status(404).json({ message: "Product not found in this business" });
   }
+
+  const subject = cleanText(req.body.subject).slice(0, 150) || `Question about ${product?.productName || business.businessName}`;
+  const inquiry = await BzInquiry.create({
+    business: business._id,
+    product: product?._id || null,
+    customer: me,
+    owner: business.owner,
+    subject,
+    messages: [{ sender: me, senderRole: "customer", message }],
+  });
+
+  // Gmail notification to the owner (Module 3, feature "email notifications").
+  const owner = await User.findById(business.owner).select("email");
+  sendEmailSafely(owner?.email, `New inquiry for ${business.businessName}`, `${subject}\n\n${message}\n\nSign in to CampusConnect to reply.`);
+  res.status(201).json({ message: "Inquiry sent", inquiry });
 }
 
-// ==========================================
-// GET ONE CONVERSATION
-// ==========================================
-
-export async function getInquiryThread(req, res, next) {
-  try {
-    const userId = getUserId(req);
-
-    if (!validId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid inquiry ID." });
-    }
-
-    const inquiry = await BzInquiry.findOne({
-      _id: req.params.id,
-      $or: [{ customer: userId }, { owner: userId }],
-    })
-      .populate("customer", "name email")
-      .populate("owner", "name email")
-      .populate("business", "businessName logo")
-      .populate("product", "productName price")
-      .populate("messages.sender", "name email");
-
-    if (!inquiry) {
-      return res.status(404).json({
-        message: "Inquiry not found or access denied.",
-      });
-    }
-
-    return res.json({
-      success: true,
-      inquiry,
-    });
-  } catch (error) {
-    next(error);
-  }
+// List my inquiries: box=sent (I asked) or box=received (asked to my businesses).
+export async function getInquiries(req, res) {
+  const me = getUserId(req);
+  const filter = req.query.box === "received" ? { owner: me } : { customer: me };
+  const inquiries = await BzInquiry.find(filter)
+    .populate("business", "businessName logo")
+    .populate("product", "productName")
+    .populate("customer", "name")
+    .sort({ updatedAt: -1 });
+  res.json({ inquiries });
 }
 
-// ==========================================
-// REPLY TO INQUIRY
-// ==========================================
-
-export async function replyToInquiry(req, res, next) {
-  try {
-    const userId = getUserId(req);
-    const { message } = req.body;
-
-    if (!validId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid inquiry ID." });
-    }
-
-    if (!message?.trim()) {
-      return res.status(400).json({ message: "Reply cannot be empty." });
-    }
-
-    const inquiry = await BzInquiry.findOne({
-      _id: req.params.id,
-      $or: [{ customer: userId }, { owner: userId }],
-    });
-
-    if (!inquiry) {
-      return res.status(404).json({
-        message: "Inquiry not found or access denied.",
-      });
-    }
-
-    if (inquiry.status === "closed") {
-      return res.status(400).json({
-        message: "This inquiry is closed.",
-      });
-    }
-
-    const senderRole =
-      String(inquiry.owner) === String(userId)
-        ? "owner"
-        : "customer";
-
-    inquiry.messages.push({
-      sender: userId,
-      senderRole,
-      message: message.trim(),
-    });
-
-    await inquiry.save();
-
-    const populated = await BzInquiry.findById(inquiry._id)
-      .populate("customer", "name email")
-      .populate("owner", "name email")
-      .populate("business", "businessName")
-      .populate("product", "productName price")
-      .populate("messages.sender", "name email");
-
-    return res.json({
-      success: true,
-      message: "Reply sent successfully.",
-      inquiry: populated,
-    });
-  } catch (error) {
-    next(error);
-  }
+// Open one full thread with every message.
+export async function getInquiry(req, res) {
+  const inquiry = await findMyInquiry(req);
+  if (!inquiry) return res.status(404).json({ message: "Inquiry not found" });
+  await inquiry.populate([
+    { path: "business", select: "businessName" },
+    { path: "product", select: "productName" },
+    { path: "customer", select: "name" },
+    { path: "messages.sender", select: "name" },
+  ]);
+  res.json({ inquiry, myRole: String(inquiry.owner) === getUserId(req) ? "owner" : "customer" });
 }
 
-// ==========================================
-// CLOSE INQUIRY
-// ==========================================
+// Add a reply from the customer or the owner to an open thread.
+export async function replyToInquiry(req, res) {
+  const message = cleanText(req.body.message);
+  const problem = checkMessage(message);
+  if (problem) return res.status(400).json({ message: problem });
 
-export async function closeInquiry(req, res, next) {
-  try {
-    const userId = getUserId(req);
+  const inquiry = await findMyInquiry(req);
+  if (!inquiry) return res.status(404).json({ message: "Inquiry not found" });
+  if (inquiry.status === "closed") return res.status(400).json({ message: "This inquiry is closed" });
 
-    if (!validId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid inquiry ID." });
-    }
-
-    const inquiry = await BzInquiry.findOne({
-      _id: req.params.id,
-      $or: [{ customer: userId }, { owner: userId }],
-    });
-
-    if (!inquiry) {
-      return res.status(404).json({
-        message: "Inquiry not found or access denied.",
-      });
-    }
-
-    inquiry.status = "closed";
-    await inquiry.save();
-
-    return res.json({
-      success: true,
-      message: "Inquiry closed successfully.",
-      inquiry,
-    });
-  } catch (error) {
-    next(error);
-  }
+  const me = getUserId(req);
+  const senderRole = String(inquiry.owner) === me ? "owner" : "customer";
+  inquiry.messages.push({ sender: me, senderRole, message });
+  await inquiry.save();
+  res.status(201).json({ message: "Reply sent", inquiry });
 }
+
+// Close a thread so no more replies can be added.
+export async function closeInquiry(req, res) {
+  const inquiry = await findMyInquiry(req);
+  if (!inquiry) return res.status(404).json({ message: "Inquiry not found" });
+  inquiry.status = "closed";
+  await inquiry.save();
+  res.json({ message: "Inquiry closed", inquiry });
+}
+// ===== FEATURE: Inquiries and reply threads - END =====

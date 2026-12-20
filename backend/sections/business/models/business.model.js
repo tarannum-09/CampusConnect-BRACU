@@ -1,125 +1,43 @@
+// Business profile created by a verified user and reviewed by an admin (collection bz_businesses).
 import mongoose from "mongoose";
+import { BUSINESS_STATUSES } from "../config/constants.js";
+
+const contactSchema = new mongoose.Schema(
+  {
+    phone: { type: String, trim: true, default: "", maxlength: 30 },
+    email: { type: String, trim: true, lowercase: true, default: "", maxlength: 120 },
+    address: { type: String, trim: true, default: "", maxlength: 300 },
+    website: { type: String, trim: true, default: "", maxlength: 300 },
+  },
+  { _id: false }
+);
 
 const businessSchema = new mongoose.Schema(
   {
-    owner: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    businessName: { type: String, required: true, trim: true, maxlength: 120 },
+    category: { type: String, required: true, trim: true, maxlength: 80 },
+    description: { type: String, trim: true, default: "", maxlength: 2000 },
+    contact: { type: contactSchema, default: () => ({}) },
+    operatingHours: { type: String, trim: true, default: "", maxlength: 160 },
+    logo: { type: String, default: "" }, // image link or data URL
 
-    businessName: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 120,
-    },
+    // Admin approval (Module 1, feature 3)
+    status: { type: String, enum: BUSINESS_STATUSES, default: "pending", index: true },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedAt: { type: Date, default: null },
+    rejectionReason: { type: String, trim: true, default: "" },
 
-    category: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 80,
-    },
-
-    description: {
-      type: String,
-      trim: true,
-      default: "",
-      maxlength: 2000,
-    },
-
-    contact: {
-      phone: { type: String, trim: true, default: "" },
-      email: {
-        type: String,
-        trim: true,
-        lowercase: true,
-        default: "",
-      },
-      address: { type: String, trim: true, default: "" },
-      website: { type: String, trim: true, default: "" },
-    },
-
-    operatingHours: {
-      type: String,
-      trim: true,
-      default: "",
-      maxlength: 160,
-    },
-
-    address: {
-      type: String,
-      trim: true,
-      default: "",
-      maxlength: 300,
-    },
-
-    website: {
-      type: String,
-      trim: true,
-      default: "",
-      maxlength: 300,
-    },
-
-    logo: {
-      type: String,
-      default: "",
-    },
-
-    status: {
-      type: String,
-      enum: ["pending", "approved", "rejected"],
-      default: "pending",
-      index: true,
-    },
-
-    approvedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      default: null,
-    },
-
-    reviewedAt: {
-      type: Date,
-      default: null,
-    },
-
-    rejectionReason: {
-      type: String,
-      trim: true,
-      default: "",
-    },
-
-    // Module 2: Business ratings
-    averageRating: {
-      type: Number,
-      default: 0,
-      min: 0,
-      max: 5,
-    },
-
-    ratingCount: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
+    // Kept up to date whenever a buyer submits a review (Module 2, feature 3)
+    averageRating: { type: Number, default: 0, min: 0, max: 5 },
+    ratingCount: { type: Number, default: 0, min: 0 },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-businessSchema.index({
-  status: 1,
-  category: 1,
-  createdAt: -1,
-});
+businessSchema.index({ status: 1, category: 1, createdAt: -1 });
 
-const BzBusiness =
-  mongoose.models.BzBusiness ||
-  mongoose.model("BzBusiness", businessSchema);
+export const BzBusiness =
+  mongoose.models.BzBusiness || mongoose.model("BzBusiness", businessSchema, "bz_businesses");
 
-export { BzBusiness };
 export default BzBusiness;
