@@ -100,7 +100,7 @@ export default function CampusNavigation({ path }) {
   const sectionSalesLinks = [
     { key: "khabar-dabar", label: "KD Sales", href: "/khabar-dabar#/sales" },
     { key: "study", label: "Study Sales", href: "/campus-admin?view=sales&section=study" },
-    { key: "mates-mobility", label: "Mates Sales", href: "/campus-admin?view=sales&section=mates-mobility" },
+    { key: "mates-mobility", label: "Mates Records", href: "/campus-admin?view=sales&section=mates-mobility" },
     { key: "business", label: "Business Sales", href: "/campus-admin?view=sales&section=business" },
   ];
   const currentUrl = new URL(currentHref);
