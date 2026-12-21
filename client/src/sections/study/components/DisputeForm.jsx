@@ -1,7 +1,7 @@
 // This component renders the Raise Dispute form on Funded/Delivered topics and dispute status banners.
 import { useState } from "react";
-import { studyApi } from "../api";
-import { stBtnGhost, stBtnPrimary, stChip, stInput, timeAgo } from "../utils";
+import { getStudyAuth, studyApi } from "../api";
+import { isStudyOrCampusAdmin, stBtnGhost, stBtnPrimary, stChip, stInput, timeAgo } from "../utils";
 import { ErrorBox } from "./shared";
 
 const RESOLUTION_LABELS = {
@@ -12,6 +12,8 @@ const RESOLUTION_LABELS = {
 
 // Displays an expandable dispute form for participants, or the active/resolved dispute summary.
 export default function DisputeForm({ topic, mine, selected, onChanged }) {
+  const { user } = getStudyAuth();
+  const isAdmin = isStudyOrCampusAdmin(user);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [evidence, setEvidence] = useState("");
@@ -44,7 +46,14 @@ export default function DisputeForm({ topic, mine, selected, onChanged }) {
     <div className="space-y-2 border-t border-kd-line pt-3">
       {dispute && dispute.status === "Open" && (
         <div className="rounded-xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-xs text-red-900">
-          <span className={`${stChip} bg-red-100 text-red-800`}>Dispute Open · Escrow Frozen</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className={`${stChip} bg-red-100 text-red-800`}>Dispute Open · Escrow Frozen</span>
+            {isAdmin && (
+              <a href="#/disputes" className="font-semibold text-red-800 underline hover:text-red-950">
+                Review &amp; Resolve &rarr;
+              </a>
+            )}
+          </div>
           <p className="mt-1.5"><b>Reason:</b> {dispute.reason}</p>
           <p className="mt-0.5 text-red-700">Auto-release and confirmation are blocked until an admin resolves this dispute.</p>
         </div>

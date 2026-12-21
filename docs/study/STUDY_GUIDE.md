@@ -42,7 +42,7 @@ Key rules to remember for every change and viva/modification test:
   2. Connects MongoDB via `connectDB()` (`L78`).
   3. Syncs `User` indexes, seeds demo students (`seedDemoUsers()`), and creates/updates the `campus_admin` account (`ensureCampusAdmin()`) (`L80–82`).
   4. Syncs `StTopic` text/compound indexes (`L84`), then runs `seedStDemoData()` if `SEED_ST === "true"` (`L85`) (and similarly `SEED_KD`, `SEED_MM`).
-  5. Starts listening on `process.env.PORT || 5000` (`1798` in local `.env`) (`L70, L88–90`).
+  5. Starts listening on `process.env.PORT || 5000` (`1798` in local `.env`) (`L70, L88–90`), then runs `autoConfirmExpiredDeliveries()` once at startup and every 15 minutes (`.unref()` so shutdown isn't blocked) to auto-release Delivered Paid escrows past the 72h timeout (`ST_AUTO_CONFIRM_HOURS`).
 
 ---
 
@@ -101,7 +101,7 @@ Key rules to remember for every change and viva/modification test:
 ## 5. Stage 4 — Study Backend Router, Collections & Validation
 
 ### `backend/routes/study/index.js`
-Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
+Combines **12 sub-routers** (61 total endpoints) under `/api/study`:
 - `/topics` → `routes/topic.routes.js` (25 endpoints: CRUD, library, apply, quotes, fund, deliver, confirm-delivery, disputes, claim, answers, ratings)
 - `/answers` → `routes/answer.routes.js` (4 endpoints)
 - `/users` → `routes/user.routes.js` (2 endpoints)
@@ -113,7 +113,7 @@ Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
 - `/availability` → `routes/availability.routes.js` (2 endpoints)
 - `/bookings` → `routes/booking.routes.js` (4 endpoints)
 - `/notifications` → `routes/notification.routes.js` (6 endpoints)
-- `/admin` → `routes/admin.routes.js` (2 commission endpoints)
+- `/admin` → `routes/admin.routes.js` (3 endpoints: commission GET/PUT + Study sales GET)
 
 ### `backend/routes/study/topic.routes.js` & `utils/study/validate-id.js`
 - `router.use(requireLogin)` protects all Study routes (`401` if unauthenticated).
@@ -174,7 +174,7 @@ Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
 ### `TopicDetail.jsx`
 - **`checkCanAnswer` (`L14–18`):** UI guard matching backend rules: false if owner or `Closed`; if `Paid`, requires `selected`; if `Unpaid`, allows `!hasAccepted || selected`.
 - **`loadAll` (`L31–44`):** Fetches `studyApi.topic(id)`, `studyApi.answers(id)`, and `studyApi.topicRatings(id)` in parallel.
-- **UI Blocks (`L107–134`):** Renders owner actions (`Review applicants`, `Edit`, `Delete`), helper actions (`I can help` modal, `"You were accepted as the helper"` chip), inline `<TopicApplicants />` for the owner (`L116`), `<AnswerForm />` when `canAnswer` (`L118`), `<AnswerItem />` list (`L123`), and `<RatingPanel />` when `status === "Resolved"` (`L127`).
+- **`UI Blocks` (`TopicDetail.jsx`):** Renders owner actions (`Review applicants`, `Edit`, `Delete`), helper actions (`I can help` modal, `"You were accepted as the helper"` chip), `<EscrowPanel />`, inline `<TopicQuotes />` / `<TopicApplicants />` for the owner, `<AnswerForm />` when `canAnswer`, an amber locked-answer banner when `answersMeta.locked` is true on Paid topics, `<AnswerItem />` list (hiding **Mark best** on Paid topics), and `<RatingPanel />` when `Resolved` or `Completed`.
 
 ### `application.controller.js`
 - **`applyToHelp` (`L9–32`, `POST /api/study/topics/:id/apply`):**
@@ -191,18 +191,19 @@ Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
   - Blocks `Closed` (`L10`) and self-answering (`L11`).
   - **Paid:** only users in `selectedHelpers` (`L15–17`).
   - **Unpaid:** anyone except poster until `selectedHelpers.length > 0`, after which only the accepted helper (`L18–21`).
-- **`postAnswer` (`L61–87`):** Checks `canUserAnswerTopic`, requires non-empty `body`, creates `StAnswer` (`st_answers`) with `code`, `files`, `links`, increments `StTopic.answersCount`, and moves `Open` → `In progress` (`L79`).
-- **`getAnswers` (`L90–98`):** Sorts by `top` (`isBest: -1, upvoteCount: -1, createdAt: 1`), `newest`, or `oldest`; maps `upvotes` array to `hasUpvoted` boolean (`L25–31`).
-- **`updateAnswer` & `deleteAnswer` (`L101–131`):** Author-only; `isBest` answers cannot be deleted (`L126`).
+- **`postAnswer` (`answer.controller.js`):** Checks `canUserAnswerTopic`, requires non-empty `body`, creates `StAnswer` (`st_answers`) with `code`, `files`, `links`, increments `StTopic.answersCount`, and moves `Open` → `In progress`. On Paid topics not yet `Delivered`, sends `"Answer submitted (locked)"` notification without leaking content.
+- **`getAnswers` (`answer.controller.js`):** Calls `getAnswerVisibility(topic, req.user)` first. On **Paid** topics, the accepted helper can draft/submit answers right after acceptance, but the seeker and others receive `{ locked: true, lockedMessage, total, answers: [] }` until escrow is funded **and** the helper marks the work `Delivered` (`Delivered`/`Completed`/`Disputed`/`Refunded`). Accepted helpers and Study/Campus admins always see answers. When unlocked, sorts by `top` (`isBest: -1, upvoteCount: -1, createdAt: 1`), `newest`, or `oldest`; maps `upvotes` array to `hasUpvoted` boolean.
+- **`updateAnswer` & `deleteAnswer`:** Author-only; `isBest` answers cannot be deleted.
 
 ---
 
 ## 8. Stage 7 — Flow 3: Upvotes, Best Answer, Trust Score & Mutual Rating
 
 ### `answer-actions.controller.js`
-- **`toggleUpvote` (`L23–43`, `POST /api/study/answers/:id/upvote`):** Blocks self-upvotes (`L26`); atomically adds (`$addToSet` + `$inc: 1`) or removes (`$pull` + `$inc: -1`) caller ID on `StAnswer`.
-- **`markBestAnswer` (`L46–74`, `PATCH /api/study/answers/:id/best`):**
-  - Owner only (`L52`); atomically updates `{ _id: topic._id, bestAnswer: null }` → `{ bestAnswer: answer._id, status: "Resolved", resolvedAt: new Date() }` (`L54–59`).
+- **`toggleUpvote` (`POST /api/study/answers/:id/upvote`):** Blocks self-upvotes and locked Paid answers (`403` via `getAnswerVisibility`); atomically adds (`$addToSet` + `$inc: 1`) or removes (`$pull` + `$inc: -1`) caller ID on `StAnswer`.
+- **`markBestAnswer` (`PATCH /api/study/answers/:id/best`):**
+  - Owner only; calls `canMarkBestAnswer(topic)` to block Paid escrow lifecycle states (`Assigned`/`Funded`/`Delivered`/`Disputed`/`Completed`/`Refunded`) with `409` so escrow can never be stranded.
+  - Atomically updates `{ _id: topic._id, bestAnswer: null, status: { $in: ["Open", "In progress"] } }` → `{ bestAnswer: answer._id, status: "Resolved", resolvedAt: new Date() }`.
   - Sets `answer.isBest = true` (`L61–62`).
   - Increments helper's `reputation` by `BEST_ANSWER_POINTS` (`15`), `stats.acceptedAnswers`, and `stats.completedRequests` (`L65`); increments seeker's `stats.completedRequests` (`L66`).
   - Calls `awardBadges` (`L9–19`) to grant `"First accepted"`, `"10 accepted"`, `"Rising star"`, `"50 helped"`.
@@ -226,14 +227,14 @@ Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
 
 - **Quotes (`models/quote.model.js`, `controllers/quote.controller.js`):** Paid topics accept helper quotes (`minTrust` enforced). Accepting one quote uses an atomic `findOneAndUpdate` filter (`buildAcceptQuoteFilter`) to mark the topic `Assigned`, set `agreedPrice`, and close all other quotes.
 - **SSLCOMMERZ Escrow (`config/payment-settings.js`, `controllers/payment*.controller.js`, `models/escrow.model.js`):** Mirrors Khabar Dabar's self-contained hosted checkout using `ST_SSLCOMMERZ_*` and `ST_PUBLIC_API_URL`. Validation hits `validationserverAPI.php` and idempotently moves `Assigned` → `Funded`, holding escrow atomically.
-- **Delivery, Commission & Ledger (`controllers/delivery.controller.js`, `controllers/wallet.controller.js`, `utils/ledger.js`):** `runInTransaction()` wraps `mongoose.startSession().withTransaction()` for holds, releases, commissions (`StSettings`), and dispute settlements with `$gte` non-negative guards. Supports 72h auto-confirm via `autoConfirmExpiredDeliveries()`.
-- **Disputes (`models/dispute.model.js`, `controllers/dispute.controller.js`, `utils/dispute-ledger.js`):** Partial unique index allows at most one `Open` dispute per topic. Admins resolve as `full_refund`, `partial_split`, or `release` inside a transaction; losers incur `-2 * lostDisputes` on `computeTrust()`.
+- **Delivery, Commission, Admin Sales & Ledger (`controllers/delivery.controller.js`, `controllers/wallet.controller.js`, `utils/ledger.js`):** `runInTransaction()` wraps `mongoose.startSession().withTransaction()` for holds, releases, commissions (`StSettings`), and dispute settlements with `$gte` non-negative guards. `server.js` runs `autoConfirmExpiredDeliveries()` at startup and every 15 minutes for the 72h timeout (`ST_AUTO_CONFIRM_HOURS`). `GET /api/study/admin/sales` feeds `CampusAdmin` and `CampusAdminSales` (`/campus-admin?view=sales&section=study`), reconciling `partial_split` disputes across both completed/commission/payout and refunded totals. All Study admin endpoints (`sales`, `commission`, `disputes`) enforce `isStudyOrCampusAdmin(req.user)` (`campus_admin` or `admin` with `section === "study"`).
+- **Disputes (`models/dispute.model.js`, `controllers/dispute.controller.js`, `utils/dispute-ledger.js`):** Partial unique index allows at most one `Open` dispute per topic. Study/Campus admins resolve as `full_refund`, `partial_split`, or `release` inside a transaction; losers incur `-2 * lostDisputes` on `computeTrust()`.
 - **Consultations & Chat (`models/consultation.model.js`, `models/message.model.js`, `controllers/consultation.controller.js`):** Request → accept/decline → rate-limited 1-to-1 messaging (30 msg/min via `utils/rate-limit.js`).
 - **Availability, Booking & Calendar (`utils/booking-slots.js`, `utils/google-calendar.js`, `controllers/availability.controller.js`, `controllers/booking.controller.js`):** Partial unique index prevents double-booking active slots; Google Calendar REST API syncs via `ST_GOOGLE_*` using Node built-in `fetch` (graceful `calendarStatus: "skipped"` fallback when unconfigured).
 - **Notifications & Delivery Log (`models/notification*.model.js`, `utils/notify.js`, `utils/reminders.js`, `controllers/notification.controller.js`):** Dispatches in-app + optional SMS (`ST_SMS_*` + built-in `fetch`), logs every attempt (`sent`/`failed`/`skipped_disabled`), deduplicates upcoming session reminders (`ST_REMINDER_HOURS`), and surfaces the Alerts bell badge in `StudyTabs.jsx` plus `#/notifications`.
 
-**Postman Collection:** `docs/study/postman/study.postman_collection.json` (all 60 endpoints).  
-**Tests:** Run `node --test tests/study/*.test.js` in `backend/` (37 Study tests; 60 total backend tests) and `npm run build` in `client/`.
+**Postman Collection:** `docs/study/postman/study.postman_collection.json` (60 endpoints; add `GET /api/study/admin/sales` if exporting fresh).  
+**Tests:** Run `node --test tests/study/*.test.js` in `backend/` (42 Study tests; 65 total backend tests) and `npm run build` in `client/`.
 
 ---
 

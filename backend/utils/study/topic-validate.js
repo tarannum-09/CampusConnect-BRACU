@@ -15,7 +15,8 @@ export function canViewPrivateTopicMeta(topic, viewer) {
   const viewerId = String(viewer.id || viewer._id || "");
   const authorId = String(topic.author?._id || topic.author || "");
   if (viewerId && viewerId === authorId) return true;
-  if (["admin", "campus_admin", "moderator"].includes(viewer.role)) return true;
+  if (viewer.role === "campus_admin" || viewer.role === "moderator") return true;
+  if (viewer.role === "admin" && viewer.section === "study") return true;
   return (topic.selectedHelpers || []).some((h) => String(h?._id || h) === viewerId);
 }
 

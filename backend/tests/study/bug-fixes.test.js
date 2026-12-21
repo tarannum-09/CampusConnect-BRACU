@@ -4,11 +4,13 @@ import test from "node:test";
 import { resolveRatingHelperId } from "../../controllers/study/rating.controller.js";
 import { canViewPrivateTopicMeta, validateTopicUpdate } from "../../utils/study/topic-validate.js";
 
-test("BUG-1: restricts private escrow and dispute fields to author, accepted helper, and admins", () => {
+test("BUG-1: restricts private escrow and dispute fields to author, accepted helper, and Study/Campus admins", () => {
   const topic = { author: "u-seeker", selectedHelpers: ["u-helper"] };
   assert.equal(canViewPrivateTopicMeta(topic, { id: "u-seeker", role: "user" }), true);
   assert.equal(canViewPrivateTopicMeta(topic, { id: "u-helper", role: "user" }), true);
-  assert.equal(canViewPrivateTopicMeta(topic, { id: "u-admin", role: "admin" }), true);
+  assert.equal(canViewPrivateTopicMeta(topic, { id: "u-st-admin", role: "admin", section: "study" }), true);
+  assert.equal(canViewPrivateTopicMeta(topic, { id: "u-kd-admin", role: "admin", section: "khabar-dabar" }), false);
+  assert.equal(canViewPrivateTopicMeta(topic, { id: "u-admin", role: "admin" }), false);
   assert.equal(canViewPrivateTopicMeta(topic, { id: "u-cc", role: "campus_admin" }), true);
   assert.equal(canViewPrivateTopicMeta(topic, { id: "u-other", role: "user" }), false);
   assert.equal(canViewPrivateTopicMeta(topic, null), false);
