@@ -40,6 +40,7 @@ export default function CampusAdmin() {
   const [overview, setOverview] = useState(initialOverview);
   const [admins, setAdmins] = useState([]);
   const [businesses, setBusinesses] = useState([]);
+  const [businessReasons, setBusinessReasons] = useState({});
   const [errors, setErrors] = useState([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -132,11 +133,17 @@ export default function CampusAdmin() {
   async function changeBusiness(id, action) {
     setErrors([]);
     setMessage("");
+    const reason = (businessReasons[id] || "").trim();
+    if (action === "reject" && !reason) {
+      setErrors(["Write a reason before rejecting this business."]);
+      return;
+    }
     try {
       const result = action === "approve"
         ? await authApi.approveBusiness(id)
-        : await authApi.rejectBusiness(id);
+        : await authApi.rejectBusiness(id, reason);
       setMessage(result.message || "Business approval updated.");
+      setBusinessReasons((current) => ({ ...current, [id]: "" }));
       await load();
     } catch (error) {
       setErrors([error.message || "Could not update business approval."]);
@@ -349,6 +356,14 @@ export default function CampusAdmin() {
                   <h3 className="font-semibold">{business.name}</h3>
                   <p className="mt-1 text-sm text-kd-mute">{business.category} · {business.email || business.phone || "No contact details"}</p>
                   {business.description && <p className="mt-2 text-sm">{business.description}</p>}
+                  <input
+                    type="text"
+                    value={businessReasons[id] || ""}
+                    onChange={(event) => setBusinessReasons((current) => ({ ...current, [id]: event.target.value }))}
+                    placeholder="Reason (required to reject)"
+                    aria-label={`Rejection reason for ${business.name}`}
+                    className="mt-3 w-full rounded-xl border border-kd-line px-3 py-2 text-sm"
+                  />
                   <div className="mt-3 flex gap-2">
                     <button type="button" onClick={() => changeBusiness(id, "approve")} className="rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white">Approve</button>
                     <button type="button" onClick={() => changeBusiness(id, "reject")} className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700">Reject</button>

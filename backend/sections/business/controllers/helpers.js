@@ -23,9 +23,12 @@ export function escapeRegex(value) {
   return cleanText(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// True when the logged-in user is a section admin or the CampusConnect admin.
+// True when the logged-in user is the Business section admin or the CampusConnect admin.
 export function isAdminUser(req) {
-  return ["admin", "campus_admin"].includes(req.user?.role);
+  return (
+    req.user?.role === "campus_admin" ||
+    (req.user?.role === "admin" && req.user?.section === "business")
+  );
 }
 
 // Route guard: stop the request with 403 unless the user is an admin.

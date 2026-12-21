@@ -17,9 +17,12 @@ import SectionTabs from "./components/SectionTabs";
 
 const EMPTY_CART = { business: null, items: [] };
 
-export default function BusinessSection() {
+export default function BusinessSection({ isAdmin: isAdminProp } = {}) {
   const auth = getAuth();
-  const isAdmin = ["admin", "campus_admin"].includes(auth?.user?.role);
+  const isAdmin = typeof isAdminProp === "boolean"
+    ? isAdminProp
+    : auth?.user?.role === "campus_admin" ||
+      (auth?.user?.role === "admin" && auth?.user?.section === "business");
 
   const [tab, setTab] = useState("browse");
   const [categories, setCategories] = useState([]);
