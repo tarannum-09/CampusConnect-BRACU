@@ -2,7 +2,7 @@
 
 **CSE471, Group 6.** Read `instruction.md` first. This file is shared by all four members and is updated **every session that changes something**.
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 **Words:** a **Section** is one member's part of CampusConnect (Khabar Dabar, Study Section, Mates & Mobility, Business Section). **Module 1 / 2 / 3** are the feature stages from *Assignment 01: Functional Requirements*; every section has features in each Module.
 
@@ -14,7 +14,7 @@
 4. Keep "Where to change" current: it is how you find code during the live modification test.
 5. Conflict in this file after a pull? Keep **both** sides' lines.
 
-Status words: `Not started`, `In progress`, `Built` (works locally), `Merged` (in `main`, tested after merge).
+Status words: `Not started`, `In progress`, `Built` (works locally), `Merged` (in `merged_project`, tested after merge).
 
 ---
 
@@ -31,7 +31,7 @@ Status words: `Not started`, `In progress`, `Built` (works locally), `Merged` (i
 
 | Piece | Owner | Status |
 |---|---|---|
-| Repository, folder skeleton, `.gitignore`, protected `main` | (name) | [ ] |
+| Repository, folder skeleton, `.gitignore`, central branch `merged_project` | Group 6 | [x] |
 | One MongoDB Atlas database `campusconnect`, shared `MONGO_URI` | (name) | [ ] |
 | Dashboard: home page with the four section tiles (common workflow c3) | CampusConnect shared owner | [x] |
 | Student registration and login with emailed codes (any valid email) | CampusConnect shared owner | In progress |
@@ -42,7 +42,7 @@ Student email ownership is checked with a one-time email code. Section admins us
 
 Shared environment variables: `PORT`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM`, `DEMO_LOGIN_ENABLED`.
 
-**Backend structure (`merged_project` branch, 2026-12-21):** `backend/sections/` has been removed; each section's backend files now live inside `backend/{config,controllers,models,routes,seeds}/<slug>/` (plus optional `utils/<slug>/`, `tests/<slug>/`, `scripts/<slug>/`). Client files remain under `client/src/sections/<slug>/`. `CampusAdmin` and `authApi` are synced with the Business `/api/business/products` and rejection-reason API, and `client/package.json` adds `chart.js` and `react-chartjs-2`.
+**Central branch (`merged_project`, 2026-12-22):** `merged_project` is now the primary central branch for CampusConnect (legacy branches remain untouched unless a specific branch needs changes). `backend/sections/` has been removed; each section's backend files now live inside `backend/{config,controllers,models,routes,seeds}/<slug>/` (plus optional `utils/<slug>/`, `tests/<slug>/`, `scripts/<slug>/`). Client files remain under `client/src/sections/<slug>/`. Every section now has a `docs/<slug>/overview.md` (`docs/khabar-dabar/overview.md` recovered from commit `1073145`). `CampusAdmin` and `authApi` are synced with the Business `/api/business/products` and rejection-reason API, and `client/package.json` adds `chart.js` and `react-chartjs-2`.
 
 ---
 

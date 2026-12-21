@@ -1,7 +1,7 @@
 # CampusConnect: Rules for AI Assistants and Members
 
 **Audience:** any AI coding assistant (Claude, ChatGPT, Copilot, Cursor, or any MCP-connected agent) working for **any** member of CSE471 Group 6, and the members themselves.
-**Location:** `docs/instruction.md`. Everyone pulls it. Nobody edits it alone: a change needs all four members to agree.
+**Location:** `docs/instruction.md` (central branch: `merged_project`). Everyone pulls from `merged_project`. Nobody edits this file alone: a change needs all four members to agree.
 
 > **Goal:** four people build four sections of **one** app. The code of each section stays **separate**, and every line is **simple enough for a student to explain and change live** during the modification test. If a rule here conflicts with a "clever" idea, the rule wins.
 
@@ -228,19 +228,19 @@ The member must be able to read any file and explain it. Write for a beginner.
 ## 9. Git rules
 
 ```bash
-git checkout main && git pull                  # start from the latest main
+git checkout merged_project && git pull        # start from the latest central branch
 git checkout -b kd/feat-pickup-token           # one branch per task
 git add backend/config/khabar-dabar backend/controllers/khabar-dabar backend/models/khabar-dabar backend/routes/khabar-dabar backend/seeds/khabar-dabar client/src/sections/khabar-dabar docs/module.md
 # Add each approved app-wide path explicitly when the task changes shared backend code.
 git commit -m "kd: add pickup token"
-git pull --rebase origin main                  # bring in teammates' work
-git push -u origin kd/feat-pickup-token        # then open a Pull Request
+git pull --rebase origin merged_project        # bring in teammates' work
+git push -u origin kd/feat-pickup-token        # then open a Pull Request into merged_project
 ```
 
-- `main` is protected: changes arrive through a Pull Request with one review.
+- **`merged_project`** is the central primary branch for CampusConnect; changes arrive through a Pull Request with one review. Legacy branches (including old `main` and earlier section branches) remain untouched unless a specific branch needs changes.
 - Branch: `<code>/<type>-<short-name>` (types: `feat`, `fix`, `docs`, `refactor`). Commit: `<code>: <what changed>`. Shared changes use `shared:`.
 - **Add only your own folders and specifically approved app-wide files**. Never `git add .` blindly.
-- Conflicts may happen in app-wide backend files and other shared files (`server.js`, `backend/controllers/`, `backend/models/`, `backend/routes/`, `backend/middleware/`, `backend/utils/`, `backend/seeds/`, `App.jsx`, `docs/module.md`, `backend/.env.example`). Keep **both** sides' lines, run the app, continue. Never delete a teammate's line to make a conflict go away. Never force-push `main`.
+- Conflicts may happen in app-wide backend files and other shared files (`server.js`, `backend/controllers/`, `backend/models/`, `backend/routes/`, `backend/middleware/`, `backend/utils/`, `backend/seeds/`, `App.jsx`, `docs/module.md`, `backend/.env.example`). Keep **both** sides' lines, run the app, continue. Never delete a teammate's line to make a conflict go away. Never force-push `merged_project`.
 - Tag each Module submission: `git tag module1-submission && git push --tags`.
 
 **Pull Request checklist (paste into every PR)**
@@ -278,7 +278,7 @@ The **"Where to change"** table saves the member in the live modification test: 
 4. Delete your own `package.json`, `.env`, and database connection file. Use the shared ones; ask before adding packages.
 5. Replace any login code of your own with the shared login.
 6. Run everything, test every endpoint and screen, update `module.md`, open the PR.
-7. After the merge, pull `main` and run it again to check the other sections still work.
+7. After the merge, pull `merged_project` and run it again to check the other sections still work.
 
 ---
 
@@ -301,7 +301,7 @@ An AI assistant helping before the test should **practise these three changes wi
 - Validation and clear error messages are in place.
 - Screens work on phone, tablet, and desktop.
 - Postman collection and screenshots are saved in `docs/<slug>/postman/`, and the section's project overview is in `docs/<slug>/`.
-- `module.md` is up to date and the work is merged to `main` through a reviewed PR.
+- `module.md` is up to date and the work is merged to `merged_project` through a reviewed PR.
 
 ---
 

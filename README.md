@@ -111,10 +111,10 @@ npm run build:admin
 
 The team uses **one shared CampusConnect repository**. Invite members through the repository's **Settings → Collaborators** page (or add the team in the organization's repository settings).
 
-1. Clone the team repository and start from the latest `main`.
+1. Clone the team repository and start from the latest **`merged_project`** branch (the central primary branch for CampusConnect).
 2. Create a branch named `<code>/<type>-<short-name>`, such as `kd/feat-meal-hours`.
 3. Stage only your section folders and specifically approved shared files. Review `git status` before committing; do not use `git add .` blindly.
 4. Commit with `<code>: <what changed>`, such as `kd: add meal hours`.
-5. Push your branch and open a Pull Request into `main`. `main` is protected; do not push directly or force-push it. Each PR needs one review.
+5. Push your branch and open a Pull Request into **`merged_project`**. `merged_project` is the central protected branch; do not push directly or force-push it without team approval, and leave legacy branches untouched unless a specific branch needs changes. Each PR needs one review.
 
 Never commit `.env`, passwords, tokens, or `*.local.md` private notes. Read [`docs/instruction.md`](docs/instruction.md) before contributing, and update your own section of `docs/module.md` when work changes.
