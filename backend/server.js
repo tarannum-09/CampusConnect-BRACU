@@ -2,18 +2,18 @@ import "dotenv/config";
 import express from "express";
 import connectDB from "./config/db.js";
 import { notFound, errorHandler } from "./middleware/index.js";
-import khabarDabarRouter from "./sections/khabar-dabar/index.js";
-import { seedKdDemoMenu } from "./sections/khabar-dabar/models/seed.js";
-import studyRouter from "./sections/study/index.js";
-import { seedStDemoData } from "./sections/study/models/seed.js";
-import { StTopic } from "./sections/study/models/topic.model.js";
-import matesMobilityRouter from "./sections/mates-mobility/index.js";
-import { seedMmDemoPosts } from "./sections/mates-mobility/models/seed.js";
+import khabarDabarRouter from "./routes/khabar-dabar/index.js";
+import { seedKdDemoMenu } from "./seeds/khabar-dabar/seed.js";
+import studyRouter from "./routes/study/index.js";
+import { seedStDemoData } from "./seeds/study/seed.js";
+import { StTopic } from "./models/study/topic.model.js";
+import matesMobilityRouter from "./routes/mates-mobility/index.js";
+import { seedMmDemoPosts } from "./seeds/mates-mobility/seed.js";
 import authRoutes from "./routes/auth.routes.js";
 import { ensureCampusAdmin } from "./controllers/auth.controller.js";
 import { seedDemoUsers } from "./seeds/demo-users.seed.js";
 import { User } from "./models/user.model.js";
-import businessRouter from "./sections/business/index.js";
+import businessRouter from "./routes/business/index.js";
 
 const app = express();
 
