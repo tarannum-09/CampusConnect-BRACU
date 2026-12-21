@@ -1,6 +1,6 @@
 # CampusConnect: Progress Board (Sections x Modules)
 
-**CSE471, Group 6.** Read `instruction.md` first. This file is shared by all four members and is updated **every session that changes something**.
+**CSE471, Group 6.** Read [`docs/instruction.md`](instruction.md) first. Central branch: **`merged_project`**. This file is shared by all four members and is updated **every session that changes something**.
 
 **Last updated:** 2026-12-22
 
@@ -25,18 +25,18 @@ Status words: `Not started`, `In progress`, `Built` (works locally), `Merged` (i
 | Khabar Dabar | Tarannuma Talukder | `kd` | `khabar-dabar` | Built | Built | In progress |
 | Study Section | Talha Ali | `st` | `study` | Built | Built | In progress |
 | Mates & Mobility | Mehedi Hasan Jibon | `mm` | `mates-mobility` | Built | Built | Built |
-| Business Section | Shah Ma Saiyara Srija | `bz` | `business` | (status) | (status) | (status) |
+| Business Section | Shah Ma Saiyara Srija | `bz` | `business` | Built | Built | Built |
 
 ## Shared (team-owned: change only by agreement)
 
 | Piece | Owner | Status |
 |---|---|---|
 | Repository, folder skeleton, `.gitignore`, central branch `merged_project` | Group 6 | [x] |
-| One MongoDB Atlas database `campusconnect`, shared `MONGO_URI` | (name) | [ ] |
+| One MongoDB Atlas database (`MONGO_URI` in `backend/.env`) | Group 6 | [x] |
 | Dashboard: home page with the four section tiles (common workflow c3) | CampusConnect shared owner | [x] |
 | Student registration and login with emailed codes (any valid email) | CampusConnect shared owner | In progress |
 | Admin login | CampusConnect shared owner | [x] |
-| App-wide auth and client helpers: `requireLogin`, `requireRole`, `apiFetch`, `useAuth` | (name) | [ ] |
+| App-wide auth and client helpers: `requireLogin`, `requireRole`, `getAuth`, `authApi`, `CampusNavigation`, `CampusAdmin` | Group 6 | [x] |
 
 Student email ownership is checked with a one-time email code. Section admins use a separate email/password registration and require CampusConnect approval once, then approved accounts use normal login without another approval. The same email may have separate student and admin records. Roles: `user` (tag `student`), `admin`, and `campus_admin`.
 
@@ -51,7 +51,7 @@ Shared environment variables: `PORT`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`
 ## Section: Khabar Dabar (`kd`, `khabar-dabar`)
 
 **Owner:** Tarannuma Talukder  **Purpose:** users pre-order canteen food and collect it at a pillar; the admin manages the menu and incoming orders.
-Selected scope is described in `docs/khabar-dabar/` (project overview). Features not listed there were cut.
+Selected scope is described in [`docs/khabar-dabar/overview.md`](khabar-dabar/overview.md) (archived Dec 4 overview snapshot). Features not listed there were cut.
 
 ### Module 1: Station & Menu Management with Live Availability Board
 - [ ] 1. Pickup counters are Pillar 6 and Pillar 12; new orders are randomly assigned after payment (database end-to-end check pending)
@@ -498,46 +498,94 @@ Packages added: none.
 
 ## Section: Business Section (`bz`, `business`)
 
-**Owner:** Shah Ma Saiyara Srija  **Purpose:** student and campus business listings. Features below are copied from Assignment 01; mark `[-]` with a reason for anything you cut.
+**Owner:** Shah Ma Saiyara Srija  **Purpose:** student and campus business listings, inquiries, cash orders, analytics, and reviews. Overview: [`docs/business/overview.md`](business/overview.md). Postman collection: [`docs/business/postman/business.postman_collection.json`](business/postman/business.postman_collection.json).
 
 ### Module 1: Business Profile & Listing Management
-- [ ] 1. Verified user creates a business profile (name, category, description, contact, operating hours, logo)
-- [ ] 2. Owner adds, updates, deletes product or service listings; marks Available or Unavailable; price, images, description
-- [ ] 3. Admin approves or rejects new business profiles before they appear publicly
+- [x] 1. Verified user creates/edits a business profile (name, category, description, contact, operating hours, logo)
+- [x] 2. Owner adds, updates, deletes product or service listings; marks Available or Unavailable; price, images, description, stock
+- [x] 3. Admin approves or rejects (with reason) new business profiles before they appear publicly (both in Business Approvals tab and shared `/campus-admin`)
 
 ### Module 2: Discovery, Inquiry & Reviews
-- [ ] 1. Search businesses and items by keyword; filter by category, price range, rating
-- [ ] 2. Send an inquiry to a business owner about an item; view the reply thread
-- [ ] 3. After an order is Completed, the buyer gives a 1-5 star rating and short review; each business shows its average rating
+- [x] 1. Search businesses and items by keyword; filter by category, price range, rating
+- [x] 2. Send an inquiry to a business owner about an item; view and reply in the thread; close thread
+- [x] 3. After an order is Completed, the buyer gives a 1-5 star rating and short review; each business shows its average rating
 
 ### Module 3: Orders & Status Tracking; Analytics & Email Notifications
-- [ ] Place an order (quantity, preferred pickup or delivery place and time, payment method such as cash on pickup)
-- [ ] Owner moves orders through Pending, Accepted, Ready, Completed or Cancelled; buyer sees live status
-- [ ] Stock decreases when an order is accepted and is restored when cancelled
-- [ ] Chart.js charts (orders by day or month, revenue, top-selling items, rating trends) with date filters
-- [ ] Gmail API emails: new orders and inquiries (to owner); accepted, ready, completed, cancelled (to buyer)
+- [x] Place an order (single-business cart, quantity, preferred pickup or delivery place and time, payment method)
+- [x] Owner moves orders through Pending, Accepted, Ready, Completed or Cancelled; buyer sees live status
+- [x] Stock decreases atomically when an order is accepted and is restored when cancelled after acceptance
+- [x] Chart.js charts (orders by day or month, revenue, top-selling items, rating trends) with date filters
+- [ ] Gmail API emails: new orders and inquiries (to owner); accepted, ready, completed, cancelled (to buyer) (implemented via `backend/utils/gmail.js` OAuth2 flow; live send requires `GMAIL_*` credentials in `backend/.env`)
 
 ### Routes
 | Method | Path | What it does | Who |
 |---|---|---|---|
-| | `/api/business/...` | | |
+| GET | `/api/business/categories` | Category list for forms and filters | logged-in user |
+| POST | `/api/business/businesses` | Create business profile (`status: pending`) | logged-in user |
+| GET | `/api/business/businesses/mine` | List current user's businesses | logged-in user |
+| GET | `/api/business/businesses` | Search approved businesses | logged-in user |
+| GET | `/api/business/businesses/:id` | Read one business profile | logged-in user |
+| PUT | `/api/business/businesses/:id` | Edit business (returns status to `pending`) | owner |
+| POST | `/api/business/businesses/:businessId/products` | Add product/service to approved business | owner |
+| GET | `/api/business/businesses/:businessId/products` | List products (owner sees all; others see available) | logged-in user |
+| GET | `/api/business/products` | Search available products (keyword, category, price, rating) | logged-in user |
+| PUT | `/api/business/products/:id` | Edit product | owner |
+| PATCH | `/api/business/products/:id/availability` | Mark product Available / Unavailable | owner |
+| DELETE | `/api/business/products/:id` | Delete product | owner |
+| GET | `/api/business/businesses/:businessId/reviews` | List reviews for a business | logged-in user |
+| POST | `/api/business/reviews` | Review a completed order (1-5 stars) | buyer |
+| GET | `/api/business/admin/pending` | List pending business approvals | Business / Campus admin |
+| PATCH | `/api/business/admin/:id/approve` | Approve pending business | Business / Campus admin |
+| PATCH | `/api/business/admin/:id/reject` | Reject pending business (requires `rejectionReason`) | Business / Campus admin |
+| POST | `/api/business/inquiries` | Send an inquiry to a business | logged-in user |
+| GET | `/api/business/inquiries` | List inquiries (`?box=sent` or `?box=received`) | logged-in user |
+| GET | `/api/business/inquiries/:id` | Read one inquiry thread | customer / owner |
+| POST | `/api/business/inquiries/:id/replies` | Reply to an inquiry thread | customer / owner |
+| PATCH | `/api/business/inquiries/:id/close` | Close an inquiry thread | customer / owner |
+| POST | `/api/business/orders` | Place order (server re-reads prices & stock) | logged-in user |
+| GET | `/api/business/orders` | List orders (`?box=sent` or `?box=received`) | logged-in user |
+| PATCH | `/api/business/orders/:id/status` | Move order status & adjust stock atomically | owner |
+| GET | `/api/business/analytics` | Chart.js analytics (`?businessId=&from=&to=&groupBy=day|month`) | owner |
 
 ### Data
-`bz_...` collections, `Bz...` models.
+- `bz_businesses` (`BzBusiness`): business profiles, status (`pending`/`approved`/`rejected`), contact, operating hours, logo, average rating
+- `bzproducts` (`BzProduct`): product/service listings (note: collection name lacks underscore; do not rename if Atlas data exists)
+- `bz_inquiries` (`BzInquiry`): customer-to-owner inquiry threads and replies
+- `bz_orders` (`BzOrder`): orders, line items, pickup/delivery details, status lifecycle
+- `bz_reviews` (`BzReview`): 1-5 star ratings and reviews linked to completed orders
 
 ### Pages (client) / Environment variables / Packages added
-(fill in)
+- **Pages / Components:** `client/src/sections/business/index.jsx` (`browse`, `cart`, `my-orders`, `inquiries`, `my-business`, `business-orders`, `analytics`, `approvals` tabs) with 28 components under `client/src/sections/business/components/` (`AdminApprovals`, `AnalyticsCharts`, `AnalyticsPanel`, `BrowsePanel`, `BusinessCard`, `BusinessDetail`, `BusinessForm`, `CartPanel`, `FilterBar`, `ImageInput`, `InquiriesPanel`, `InquiryForm`, `InquiryThread`, `MessageBanner`, `MyBusinessPanel`, `MyOrders`, `OrderCard`, `OwnerOrders`, `OwnerProducts`, `Picture`, `ProductCard`, `ProductForm`, `ReviewForm`, `ReviewList`, `SectionTabs`, `StarRating`, `StatusBadge`, `StatusSteps`).
+- **Environment variables:** `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_USER` (in `backend/.env.example`).
+- **Packages added (client):** `chart.js` (`^4.5.1`), `react-chartjs-2` (`^5.3.1`).
 
 ### Where to change
 | I want to change... | Files |
 |---|---|
-| | |
+| Categories, order statuses & allowed transitions, limits | `backend/config/business/constants.js`, `client/src/sections/business/constants.js` |
+| Business profiles & search | `backend/models/business/business.model.js`, `backend/controllers/business/business.controller.js`, `backend/routes/business/business.routes.js`, `client/src/sections/business/components/BusinessForm.jsx`, `BusinessCard.jsx`, `BusinessDetail.jsx`, `MyBusinessPanel.jsx` |
+| Admin business approval & rejection | `backend/controllers/business/admin.controller.js`, `backend/controllers/business/helpers.js`, `client/src/sections/business/components/AdminApprovals.jsx`, `client/src/shared/CampusAdmin.jsx` |
+| Product listings & search | `backend/models/business/product.model.js`, `backend/controllers/business/product.controller.js`, `backend/controllers/business/product-input.js`, `backend/routes/business/product.routes.js`, `client/src/sections/business/components/ProductForm.jsx`, `ProductCard.jsx`, `OwnerProducts.jsx`, `FilterBar.jsx`, `BrowsePanel.jsx` |
+| Inquiries & reply threads | `backend/models/business/inquiry.model.js`, `backend/controllers/business/inquiry.controller.js`, `backend/routes/business/inquiry.routes.js`, `client/src/sections/business/components/InquiryForm.jsx`, `InquiriesPanel.jsx`, `InquiryThread.jsx` |
+| Reviews & average rating | `backend/models/business/review.model.js`, `backend/controllers/business/review.controller.js`, `client/src/sections/business/components/ReviewForm.jsx`, `ReviewList.jsx`, `StarRating.jsx` |
+| Cart, orders, status & stock | `backend/models/business/order.model.js`, `backend/controllers/business/order.controller.js`, `backend/controllers/business/order-status.controller.js`, `backend/routes/business/order.routes.js`, `client/src/sections/business/components/CartPanel.jsx`, `MyOrders.jsx`, `OwnerOrders.jsx`, `OrderCard.jsx`, `StatusBadge.jsx`, `StatusSteps.jsx` |
+| Analytics charts | `backend/controllers/business/analytics.controller.js`, `client/src/sections/business/components/AnalyticsPanel.jsx`, `AnalyticsCharts.jsx` |
+| Gmail API notifications | `backend/utils/gmail.js`, `backend/controllers/business/helpers.js` (`sendEmailSafely`) |
+| Demo data seed & script | `backend/seeds/business/seed.js`, `seed-activity.js`, `seed-data.js`, `backend/scripts/business/seed-demo.js` |
+| Section mounts & API helper | `backend/routes/business/index.js`, `backend/server.js`, `client/src/sections/business/api.js`, `client/src/sections/business/index.jsx`, `client/src/App.jsx` |
 
 ### Known issues and open decisions
-(fill in)
+- `BzProduct` uses collection name `"bzproducts"` (missing underscore); keep as-is unless migrating existing Atlas documents.
+- `CampusNavigation.jsx` Business links pass `?tab=explore` / `?tab=discover` / `?tab=mine` / `?tab=admin`, which `BusinessSection` currently ignores (always opens default `browse` tab).
+- Gmail API notifications require valid `GMAIL_*` OAuth2 credentials in `backend/.env`; failures are caught cleanly by `sendEmailSafely` so orders/inquiries never break.
+- Admin access is now section-scoped on both backend (`helpers.js`) and client (`index.jsx` + `App.jsx`), and `CampusAdmin` sends a required `rejectionReason` when rejecting a business.
 
 ### Changelog (newest first)
 ```text
+2026-12-22 | merged_project | Documented Business Section routes, models, components, env vars, packages, Where-to-change table, and known issues in docs/module.md
+2026-12-21 | merged_project | Moved Business backend files into layer folders (`backend/{config,controllers,models,routes,seeds,scripts}/business/`), fixed CampusAdmin `/business/products` & rejection-reason integration, and scoped Business admin checks
+2026-12-20 | Shah Ma Saiyara Srija | Pinterest design, demo data with photos (`bz: Pinterest design, demo data with photos`)
+2026-12-20 | Shah Ma Saiyara Srija | Completed Business Section Modules 1-3 (`bz: complete Business Section modules 1-3`)
 ```
 
 <!-- ================= END SECTION: BUSINESS SECTION ================= -->
