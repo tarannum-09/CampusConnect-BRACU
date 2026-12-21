@@ -6,37 +6,37 @@ Detail	Information
 Group	Group No: 6, CSE471 Lab Section 10, Fall26
 Member	Talha Ali (23301504)
 Feature	Study Section – Academic Help, Consultation and Paid / Unpaid Requests
-Section Code / Slug	st / study (backend/sections/study, client/src/sections/study, docs/study)
+Section Code / Slug	st / study (backend/{config,controllers,models,routes,seeds,utils,tests}/study, client/src/sections/study, docs/study)
 
 The Study Section lets verified users post academic topics, receive answers from helpers, hire helpers for paid requests with escrow protection via CampusConnect's existing SSLCOMMERZ payment method (matching Khabar Dabar's self-contained SSLCOMMERZ flow), and book private consultations. Every user can be both a seeker and a helper. The feature is split into four primary functional requirements across the three evaluation modules.
 
 ========================================================================
 IMPLEMENTATION SUMMARY (AS OF 2026-12-18)
 ========================================================================
-- Payment Method Rule: Use ONLY the existing SSLCOMMERZ hosted checkout payment method (matching Khabar Dabar's implementation). No new payment method (no separate wallet deposit or withdrawal payment gateway) is created, and Study keeps all payment code self-contained inside backend/sections/study/ per docs/instruction.md.
+- Payment Method Rule: Use ONLY the existing SSLCOMMERZ hosted checkout payment method (matching Khabar Dabar's implementation). No new payment method (no separate wallet deposit or withdrawal payment gateway) is created, and Study keeps all payment code self-contained inside Study's backend layer folders (`backend/{config,controllers,models,routes}/study/`) per docs/instruction.md.
 - Module 1 (FN 1.1 – FN 1.5): Implemented (tag restriction on Paid requests removed per section decision).
 - Module 2 (FN 2.1 – FN 2.4): Implemented (single helper selected per topic; best-answer reputation awards 15 points on marking best answer).
 - Module 3 Quotes & Escrow Funding (FN 3.1 + FN 3.2): Implemented & unit-tested (live sandbox HTTPS callback test pending):
   1. Quotes: StQuote (st_quotes), POST/GET/accept routes, QuoteForm.jsx, TopicQuotes.jsx, PAID_STATUSES badges.
   2. Escrow Funding via Existing SSLCOMMERZ Pattern (matching Khabar Dabar):
-     - backend/sections/study/config/payment-settings.js (ST_SSLCOMMERZ_* & ST_PUBLIC_API_URL)
-     - backend/sections/study/models/escrow.model.js (StEscrow / st_escrows)
-     - backend/sections/study/controllers/payment.controller.js (POST /api/study/topics/:id/fund -> gwprocess/v4/api.php)
-     - backend/sections/study/controllers/payment-callback.controller.js (/api/study/payments/sslcommerz/{success,fail,cancel,ipn} -> validationserverAPI.php + idempotent lock)
-     - backend/sections/study/routes/payment.routes.js & client/src/sections/study/components/EscrowPanel.jsx
+     - backend/config/study/payment-settings.js (ST_SSLCOMMERZ_* & ST_PUBLIC_API_URL)
+     - backend/models/study/escrow.model.js (StEscrow / st_escrows)
+     - backend/controllers/study/payment.controller.js (POST /api/study/topics/:id/fund -> gwprocess/v4/api.php)
+     - backend/controllers/study/payment-callback.controller.js (/api/study/payments/sslcommerz/{success,fail,cancel,ipn} -> validationserverAPI.php + idempotent lock)
+     - backend/routes/study/payment.routes.js & client/src/sections/study/components/EscrowPanel.jsx
   3. Campus Admin Paid-Request Visibility (navbar-module3-updated):
      - client/src/shared/CampusAdminSales.jsx & CampusAdmin.jsx show Study Paid topics and budgets under /campus-admin?view=sales&section=study.
   4. Dispute Trust Penalty Hook:
-     - backend/sections/study/models/profile.model.js (stats.lostDisputes) and backend/sections/study/utils/trust.js (-2 * lostDisputes in computeTrust).
+     - backend/models/study/profile.model.js (stats.lostDisputes) and backend/utils/study/trust.js (-2 * lostDisputes in computeTrust).
   5. Delivery, Commission Release & Atomic Wallet Ledger (FN 3.3 + FN 3.4 + NFN 2) [IMPLEMENTED — UNIT TESTED; LIVE E2E PENDING]:
      - Models: StWallet (st_wallets), StTransaction (st_transactions, append-only), StSettings (st_settings, default 10% / ST_COMMISSION_PERCENT).
-     - Atomic helper: backend/sections/study/utils/ledger.js (runInTransaction via mongoose.startSession().withTransaction, holdEscrowFunds, releaseEscrowFunds with non-negative $gte guard).
+     - Atomic helper: backend/utils/study/ledger.js (runInTransaction via mongoose.startSession().withTransaction, holdEscrowFunds, releaseEscrowFunds with non-negative $gte guard).
      - Escrow hold hook: confirmEscrowFunding() atomically credits seeker escrowBalance and logs a "hold" StTransaction.
      - Endpoints: PATCH /api/study/topics/:id/deliver, PATCH /api/study/topics/:id/confirm-delivery (+ autoConfirmExpiredDeliveries 72h helper), GET /api/study/wallet, GET/PUT /api/study/admin/commission.
      - Frontend: DeliveryControls.jsx inside EscrowPanel.jsx, WalletLedger.jsx (#/wallet tab in StudyTabs.jsx), and AdminCommissionCard.jsx.
   6. Disputes & Admin Resolution (FN 3.5) [IMPLEMENTED — UNIT TESTED; LIVE E2E PENDING]:
      - Model: StDispute (st_disputes) with partial unique index enforcing at most one Open dispute per topic.
-     - Atomic helper: backend/sections/study/utils/dispute-ledger.js (computeDisputeSettlement + settleDisputeEscrow).
+     - Atomic helper: backend/utils/study/dispute-ledger.js (computeDisputeSettlement + settleDisputeEscrow).
      - Endpoints: POST /api/study/topics/:id/disputes, GET /api/study/disputes, PATCH /api/study/disputes/:id/resolve (full_refund / partial_split / release + lostDisputes trust penalty).
      - Frontend: DisputeForm.jsx inside EscrowPanel.jsx, Disputes.jsx (#/disputes tab), and DisputeResolveForm.jsx.
   7. Private Consultation Request & 1-to-1 Chat (FN 4.1) [IMPLEMENTED — UNIT TESTED; LIVE E2E PENDING]:
@@ -45,12 +45,12 @@ IMPLEMENTATION SUMMARY (AS OF 2026-12-18)
      - Frontend: ConsultationModal.jsx (from HelperCard on TopicDetail), Consultations.jsx (#/consultations tab), and ConsultationChat.jsx.
   8. Availability, Slot Booking & Google Calendar (FN 4.2) [IMPLEMENTED — UNIT TESTED; LIVE OAUTH E2E PENDING]:
      - Models: StAvailability (st_availabilities) and StBooking (st_bookings with partial unique active-slot index).
-     - Calendar helper: backend/sections/study/utils/google-calendar.js (built-in fetch + ST_GOOGLE_* env vars, graceful fallback when unconfigured).
+     - Calendar helper: backend/utils/study/google-calendar.js (built-in fetch + ST_GOOGLE_* env vars, graceful fallback when unconfigured).
      - Endpoints: GET/PUT /api/study/availability, GET/POST /api/study/bookings, PATCH /api/study/bookings/:id/{reschedule,cancel}.
      - Frontend: AvailabilityEditor.jsx, SlotBookingModal.jsx, BookingsList.jsx, BookingSessions.jsx (#/bookings), and Book Slot on Consultations.jsx.
   9. In-App & SMS Notifications, Reminders & Delivery Log (FN 4.3) [IMPLEMENTED — UNIT TESTED; LIVE SMS E2E PENDING]:
      - Models: StNotification (st_notifications with partial unique reminderKey index), StNotificationLog (st_notification_logs), StProfile.notificationPrefs & phone.
-     - Helpers: backend/sections/study/utils/notify.js (built-in fetch + ST_SMS_* env vars, safeNotify wrapper, delivery logging) and utils/reminders.js (deduplicated upcoming session reminders via ST_REMINDER_HOURS).
+     - Helpers: backend/utils/study/notify.js (built-in fetch + ST_SMS_* env vars, safeNotify wrapper, delivery logging) and backend/utils/study/reminders.js (deduplicated upcoming session reminders via ST_REMINDER_HOURS).
      - Event hooks: claims/selection, quotes sent/accepted, answers/best answer/chat replies, SSLCOMMERZ escrow funded/failed/delivered/released/disputed/resolved, consultations requested/responded, and bookings created/rescheduled/cancelled.
      - Endpoints: GET /api/study/notifications, PATCH /api/study/notifications/:id/read, PATCH /api/study/notifications/read-all, GET/PUT /api/study/notifications/preferences, GET /api/study/notifications/logs.
      - Frontend: StudyTabs.jsx Alerts bell tab with unread badge, Notifications.jsx (#/notifications), NotificationPrefs.jsx, and NotificationLogs.jsx.
@@ -99,7 +99,7 @@ Helpers send price (> 0) and message (POST /api/study/topics/:id/quotes, enforci
 
 FN 3.2 (Escrow Lifecycle via Existing SSLCOMMERZ Pattern) [IMPLEMENTED — UNIT TESTED; LIVE CALLBACK E2E PENDING]:
 Paid request moves through Open, Assigned, Funded, Delivered, Completed, Disputed, and Refunded.
-- Implemented: POST /api/study/topics/:id/fund (seeker on Assigned topic) mirrors Khabar Dabar's SSLCOMMERZ hosted checkout flow inside backend/sections/study/ (getStudyPaymentSettings, StEscrow/st_escrows, gwprocess/v4/api.php). Callbacks (/api/study/payments/sslcommerz/{success,fail,cancel,ipn}) validate via SSLCOMMERZ validationserverAPI.php and atomically move the topic to Funded, increment seeker escrowBalance, and write a "hold" StTransaction.
+- Implemented: POST /api/study/topics/:id/fund (seeker on Assigned topic) mirrors Khabar Dabar's SSLCOMMERZ hosted checkout flow inside backend/{config,controllers,models,routes}/study/ (getStudyPaymentSettings, StEscrow/st_escrows, gwprocess/v4/api.php). Callbacks (/api/study/payments/sslcommerz/{success,fail,cancel,ipn}) validate via SSLCOMMERZ validationserverAPI.php and atomically move the topic to Funded, increment seeker escrowBalance, and write a "hold" StTransaction.
 - Implemented: Delivered -> Completed transitions via /deliver and /confirm-delivery (+ 72h auto-confirm helper).
 - Remaining: Live HTTPS callback test with ST_SSLCOMMERZ_* credentials and Dispute/Refund transitions (FN 3.5).
 
@@ -127,7 +127,7 @@ In-app and SMS notifications (StNotification / st_notifications, StNotificationL
 NON-FUNCTIONAL REQUIREMENTS (NFN)
 ========================================================================
 NFN 1 (Data Persistence & Real CRUD): Done for Modules 1–2 + StQuote/StEscrow/StWallet/StTransaction/StSettings/StDispute/StConsultation/StMessage/StAvailability/StBooking/StNotification/StNotificationLog.
-NFN 2 (Ledger Integrity): Implemented (unit-tested; live replica-set E2E pending) — atomic MongoDB transactions via mongoose.startSession().withTransaction() for escrow holds, releases, commissions, and dispute refunds/splits with non-negative $gte balance guards in backend/sections/study/utils/ledger.js and dispute-ledger.js.
+NFN 2 (Ledger Integrity): Implemented (unit-tested; live replica-set E2E pending) — atomic MongoDB transactions via mongoose.startSession().withTransaction() for escrow holds, releases, commissions, and dispute refunds/splits with non-negative $gte balance guards in backend/utils/study/ledger.js and dispute-ledger.js.
 NFN 3 (Idempotent Gateway Callbacks): Implemented in payment-callback.controller.js via atomic findOneAndUpdate on pending StEscrow + Assigned StTopic.
 NFN 4 (Single Winner Actions): Implemented — atomic locks on claimTopic, selectApplicant, acceptQuote, and markBestAnswer.
 NFN 5 (Search Performance): Implemented — StTopicTextIndex without AI.

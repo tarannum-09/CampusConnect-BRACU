@@ -7,24 +7,26 @@ Student and campus businesses inside CampusConnect. A verified user opens a busi
 ## Folder map
 
 ```text
-backend/sections/business/
-  index.js                         requireLogin for everything, then the 4 route files
-  config/constants.js              categories, order statuses + allowed next steps, limits
-  routes/business.routes.js        businesses, products of a business, reviews, admin approval
-  routes/product.routes.js         product search, edit, availability, delete
-  routes/inquiry.routes.js         inquiries and replies
-  routes/order.routes.js           orders, status, analytics
-  controllers/helpers.js           getUserId, isValidId, cleanText, onlyAdmins, sendEmailSafely
-  controllers/business.controller.js       M1 profile + M2 business search
-  controllers/admin.controller.js          M1 approve / reject
-  controllers/product-input.js             M1 product form checks
-  controllers/product.controller.js        M1 product CRUD + M2 product search
-  controllers/inquiry.controller.js        M2 inquiries
-  controllers/review.controller.js         M2 reviews + average rating
-  controllers/order.controller.js          M3 place order, list orders
-  controllers/order-status.controller.js   M3 status + stock
-  controllers/analytics.controller.js      M3 chart data
-  models/  business, product, inquiry, order, review
+backend/  (Business Section files live inside <layer>/business/)
+  routes/business/index.js               requireLogin for everything, then the 4 route files
+  config/business/constants.js           categories, order statuses + allowed next steps, limits
+  routes/business/business.routes.js     businesses, products of a business, reviews, admin approval
+  routes/business/product.routes.js      product search, edit, availability, delete
+  routes/business/inquiry.routes.js      inquiries and replies
+  routes/business/order.routes.js        orders, status, analytics
+  controllers/business/helpers.js        getUserId, isValidId, cleanText, onlyAdmins, sendEmailSafely
+  controllers/business/business.controller.js       M1 profile + M2 business search
+  controllers/business/admin.controller.js          M1 approve / reject
+  controllers/business/product-input.js             M1 product form checks
+  controllers/business/product.controller.js        M1 product CRUD + M2 product search
+  controllers/business/inquiry.controller.js        M2 inquiries
+  controllers/business/review.controller.js         M2 reviews + average rating
+  controllers/business/order.controller.js          M3 place order, list orders
+  controllers/business/order-status.controller.js   M3 status + stock
+  controllers/business/analytics.controller.js      M3 chart data
+  models/business/  business, product, inquiry, order, review
+  seeds/business/   seed, seed-activity, seed-data
+  scripts/business/ seed-demo.js
 
 client/src/sections/business/
   index.jsx        tabs + cart state

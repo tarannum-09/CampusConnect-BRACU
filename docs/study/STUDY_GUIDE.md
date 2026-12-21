@@ -2,7 +2,7 @@
 
 **Owner:** Talha Ali (`Talha-362`, ID `23301504`)  
 **Section:** Study Section (`code: st`, `slug: study`)  
-**Scope:** Shared CampusConnect core + Study Section Modules 1, 2 & 3 (`backend/sections/study/` and `client/src/sections/study/`)
+**Scope:** Shared CampusConnect core + Study Section Modules 1, 2 & 3 (`backend/{config,controllers,models,routes,seeds,utils,tests}/study/` and `client/src/sections/study/`)
 
 > **Security Note:** This guide contains architecture and code walkthroughs only. Never commit secrets, passwords, `MONGO_URI`, `JWT_SECRET`, or `.env` values to Git (`docs/instruction.md`, Rule 6). Keep all credentials strictly in your private local `backend/.env`.
 
@@ -17,7 +17,7 @@ CampusConnect is **one** application built by 4 members:
 
 Key rules to remember for every change and viva/modification test:
 1. **No `backend/shared/` folder:** App-wide backend code goes directly into `backend/config/`, `controllers/`, `middleware/`, `models/`, `routes/`, `utils/`, `seeds/`. Client-wide shared code goes in `client/src/shared/`.
-2. **Sections stay isolated:** You own `backend/sections/study/` and `client/src/sections/study/`. Never import from another section's folder or query another section's collections.
+2. **Sections stay isolated:** You own the `study/` subfolders inside each backend layer (`backend/{config,controllers,models,routes,seeds,utils,tests}/study/`) and `client/src/sections/study/`. Never import from another section's folder or query another section's collections.
 3. **Prefixes:** Code `st`, URL slug `study` (`/api/study/...`), Mongoose models `St*`, MongoDB collections `st_*`, env vars `ST_*` / `SEED_ST`, git branch/commits `st/...` and `st: ...`.
 4. **Simplicity:** Flow is always **route → controller → model** (no service/repository layers). Keep files ≤ ~150 lines, functions ≤ ~30 lines, 1 React component per `.jsx` file, and update `docs/module.md` every session.
 
@@ -100,7 +100,7 @@ Key rules to remember for every change and viva/modification test:
 
 ## 5. Stage 4 — Study Backend Router, Collections & Validation
 
-### `backend/sections/study/index.js`
+### `backend/routes/study/index.js`
 Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
 - `/topics` → `routes/topic.routes.js` (25 endpoints: CRUD, library, apply, quotes, fund, deliver, confirm-delivery, disputes, claim, answers, ratings)
 - `/answers` → `routes/answer.routes.js` (4 endpoints)
@@ -115,7 +115,7 @@ Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
 - `/notifications` → `routes/notification.routes.js` (6 endpoints)
 - `/admin` → `routes/admin.routes.js` (2 commission endpoints)
 
-### `backend/sections/study/routes/topic.routes.js` & `utils/validate-id.js`
+### `backend/routes/study/topic.routes.js` & `utils/study/validate-id.js`
 - `router.use(requireLogin)` protects all Study routes (`401` if unauthenticated).
 - Named routes (`/similar`, `/bookmarks`, `/mine`, `/resolved`) **must** come before `/:id`, otherwise Express matches `"mine"` or `"bookmarks"` as an `:id` (same for `/read-all`, `/preferences`, `/logs` before `/:id/read` in `notification.routes.js`).
 - `validateId(...params)` verifies each route ID with `mongoose.isValidObjectId(...)` and returns `400 { message: "Invalid id" }` early to prevent Mongoose CastErrors.
@@ -233,7 +233,7 @@ Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
 - **Notifications & Delivery Log (`models/notification*.model.js`, `utils/notify.js`, `utils/reminders.js`, `controllers/notification.controller.js`):** Dispatches in-app + optional SMS (`ST_SMS_*` + built-in `fetch`), logs every attempt (`sent`/`failed`/`skipped_disabled`), deduplicates upcoming session reminders (`ST_REMINDER_HOURS`), and surfaces the Alerts bell badge in `StudyTabs.jsx` plus `#/notifications`.
 
 **Postman Collection:** `docs/study/postman/study.postman_collection.json` (all 60 endpoints).  
-**Tests:** Run `node --test sections/study/tests/*.test.js` in `backend/` (34 Study tests; 57 total backend tests) and `npm run build` in `client/`.
+**Tests:** Run `node --test tests/study/*.test.js` in `backend/` (37 Study tests; 60 total backend tests) and `npm run build` in `client/`.
 
 ---
 
@@ -242,7 +242,7 @@ Combines **12 sub-routers** (60 total endpoints) under `/api/study`:
 When asked to **add a field, validation rule, or filter** live:
 1. Check **"Where to change"** in `docs/module.md` to jump straight to the exact files.
 2. Edit in 4 places:
-   - **Constants / Model:** `backend/sections/study/config/constants.js` + `models/*.model.js`
+   - **Constants / Model:** `backend/config/study/constants.js` + `backend/models/study/*.model.js`
    - **Validation / Query:** Plain `if` checks or filter logic in `controllers/*.controller.js`
    - **UI Input & Display:** Form component (`TopicDetailsFields.jsx`, `AnswerForm.jsx`, etc.) + card/detail component (`TopicCard.jsx`, `TopicDetail.jsx`, etc.)
    - **Verify & Log:** Run `node --test` in `backend/`, build `client/`, test in browser, and add a line to `docs/module.md`.

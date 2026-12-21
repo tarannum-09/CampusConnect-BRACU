@@ -25,7 +25,7 @@
 - In-app notifications (`mm_notifications`) cover join requests, accept/decline decisions, chat messages, completion alerts, moderation notices, and upcoming meetup reminders.
 
 ## Request Flow (Screen → Database)
-`client/src/sections/mates-mobility/` (`index.jsx`, `components/*.jsx`) → `client/src/sections/mates-mobility/api.js` → `backend/sections/mates-mobility/index.js` (`requireLogin`) → `routes/*.routes.js` → `controllers/*.controller.js` → `models/*.model.js` → MongoDB `mm_*` collections.
+`client/src/sections/mates-mobility/` (`index.jsx`, `components/*.jsx`) → `client/src/sections/mates-mobility/api.js` → `backend/routes/mates-mobility/index.js` (`requireLogin`) → `backend/routes/mates-mobility/*.routes.js` → `backend/controllers/mates-mobility/*.controller.js` → `backend/models/mates-mobility/*.model.js` → MongoDB `mm_*` collections.
 
 ## Remaining Manual Submission Evidence
 - Save live Postman success/error screenshots and browser responsive screenshots (desktop, tablet, phone) inside `docs/mates-mobility/postman/` and `docs/mates-mobility/screenshots/`.

@@ -1,5 +1,5 @@
 Study Section (st / study) — Bug & Corner-Case Tracker
-Branch: st/feat-module3-complete (local fixes only — NOT pushed)
+Branch: merged_project (included in commits 1c4b7f6 & a0084ad)
 Created: 2026-12-19
 Last Updated: 2026-12-19 (All 7/7 bugs fixed and verified)
 
@@ -8,28 +8,28 @@ BUG LIST
 ========================================================================
 
 [FIXED] BUG-1 [High / Privacy]
-  Area: backend/sections/study/controllers/topic.controller.js (getTopicById),
-        backend/sections/study/utils/topic-validate.js (canViewPrivateTopicMeta)
+  Area: backend/controllers/study/topic.controller.js (getTopicById),
+        backend/utils/study/topic-validate.js (canViewPrivateTopicMeta)
   Issue: GET /api/study/topics/:id returned `escrow` (tranId, commissionAmount,
          helperAmount) and `dispute` (reason, adminNote) to ANY logged-in user
          instead of restricting them to seeker, accepted helper, and admin.
 
 [FIXED] BUG-2 [High / UX]
-  Area: backend/sections/study/controllers/rating.controller.js (getTopicRatings),
+  Area: backend/controllers/study/rating.controller.js (getTopicRatings),
         client/src/sections/study/components/RatingPanel.jsx
   Issue: RatingPanel rendered to bystanders on Resolved topics (403 on submit)
          and showed the rating form again after reload for users who already
          rated (409 on submit).
 
 [FIXED] BUG-3 [Medium / Validation]
-  Area: backend/sections/study/controllers/topic.controller.js (updateTopic),
-        backend/sections/study/utils/topic-validate.js (validateTopicUpdate)
+  Area: backend/controllers/study/topic.controller.js (updateTopic),
+        backend/utils/study/topic-validate.js (validateTopicUpdate)
   Issue: PUT /api/study/topics/:id only checked `budget > 0` for Paid topics and
          skipped validation on title, description, course, category, urgency,
          minTrust (0-100), and attachments.
 
 [FIXED] BUG-4 [Medium / Feature Gap]
-  Area: backend/sections/study/controllers/rating.controller.js (resolveRatingHelperId),
+  Area: backend/controllers/study/rating.controller.js (resolveRatingHelperId),
         client/src/sections/study/components/TopicDetail.jsx
   Issue: Paid topics finished via Confirm Delivery have status "Completed" (no
          bestAnswer), so RatingPanel never rendered and POST .../ratings rejected
@@ -81,8 +81,8 @@ FIX LOG
 ========================================================================
 VERIFICATION (LOCAL — NOT PUSHED)
 ========================================================================
-- Unit tests: backend/sections/study/tests/bug-fixes.test.js added (3 tests).
+- Unit tests: backend/tests/study/bug-fixes.test.js added (3 tests).
 - Full backend suite (`node --test`): 60/60 passed, 0 failed.
 - Client build (`npm.cmd run build`): succeeded in 498ms.
 - Line-count check: all 9 created/modified files are <= 148 lines.
-- Git push: NONE (changes remain local on st/feat-module3-complete).
+- Git push: Pushed to origin/merged_project (not touching any other branch).

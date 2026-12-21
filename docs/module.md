@@ -2,7 +2,7 @@
 
 **CSE471, Group 6.** Read `instruction.md` first. This file is shared by all four members and is updated **every session that changes something**.
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-21
 
 **Words:** a **Section** is one member's part of CampusConnect (Khabar Dabar, Study Section, Mates & Mobility, Business Section). **Module 1 / 2 / 3** are the feature stages from *Assignment 01: Functional Requirements*; every section has features in each Module.
 
@@ -42,6 +42,8 @@ Student email ownership is checked with a one-time email code. Section admins us
 
 Shared environment variables: `PORT`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM`, `DEMO_LOGIN_ENABLED`.
 
+**Backend structure (`merged_project` branch, 2026-12-21):** `backend/sections/` has been removed; each section's backend files now live inside `backend/{config,controllers,models,routes,seeds}/<slug>/` (plus optional `utils/<slug>/`, `tests/<slug>/`, `scripts/<slug>/`). Client files remain under `client/src/sections/<slug>/`. `CampusAdmin` and `authApi` are synced with the Business `/api/business/products` and rejection-reason API, and `client/package.json` adds `chart.js` and `react-chartjs-2`.
+
 ---
 
 <!-- ================= SECTION: KHABAR DABAR (owner: Tarannuma Talukder) ================= -->
@@ -79,7 +81,7 @@ Selected scope is described in `docs/khabar-dabar/` (project overview). Features
 ### Other work
 - [x] MongoDB Atlas connection works
 - [x] New orders tied to the **logged-in** student account
-- [x] Code moved into `backend/sections/khabar-dabar` and `client/src/sections/khabar-dabar` with the `/api/khabar-dabar` prefix and `kd_` collections
+- [x] Code organized in `backend/{config,controllers,models,routes,seeds}/khabar-dabar` and `client/src/sections/khabar-dabar` with the `/api/khabar-dabar` prefix and `kd_` collections
 - [ ] Welcome screen and Food detail screen from the Figma
 - [ ] Verify category cutoffs and random pickup assignment through the live menu and order API
 - [ ] Postman evidence (success and error screenshot for every endpoint); restart persistence check; Atlas screenshots
@@ -147,12 +149,12 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 | Admin status buttons / colours | `components/AdminOrders.jsx`, `components/shared.jsx` (`STATUS_STYLE`) |
 | Admin POS daily/monthly sales | `components/AdminSales.jsx`, `client/src/sections/khabar-dabar/api.js` |
 | How often screens refresh | `StudentMenu.jsx` (`useMenu(30000)`), `AdminOrders.jsx` (15000) |
-| Demo menu | `backend/sections/khabar-dabar/models/seed.js` |
-| Section routes and mount | `backend/sections/khabar-dabar/index.js`, `backend/server.js` |
+| Demo menu | `backend/seeds/khabar-dabar/seed.js` |
+| Section routes and mount | `backend/routes/khabar-dabar/index.js`, `backend/server.js` |
 | Section client entry | `client/src/sections/khabar-dabar/index.jsx`, `client/src/App.jsx` |
 | Khabar Dabar API calls | `client/src/sections/khabar-dabar/api.js` |
-| Pickup tokens and verification | `backend/sections/khabar-dabar/models/order.model.js`, `backend/sections/khabar-dabar/controllers/order.controller.js`, `client/src/sections/khabar-dabar/components/StudentFlow.jsx`, `client/src/sections/khabar-dabar/components/AdminOrders.jsx` |
-| Repair old KD order indexes after pickup-token schema change | `backend/sections/khabar-dabar/scripts/fix-order-indexes.js` |
+| Pickup tokens and verification | `backend/models/khabar-dabar/order.model.js`, `backend/controllers/khabar-dabar/order.controller.js`, `client/src/sections/khabar-dabar/components/StudentFlow.jsx`, `client/src/sections/khabar-dabar/components/AdminOrders.jsx` |
+| Repair old KD order indexes after pickup-token schema change | `backend/scripts/khabar-dabar/fix-order-indexes.js` |
 | Shared login and registration | `backend/controllers/auth.controller.js`, `backend/routes/auth.routes.js`, `backend/models/user.model.js`, `client/src/shared/AuthPage.jsx`, `client/src/shared/authApi.js` |
 | Separate student/admin sessions in different tabs | `client/src/shared/authApi.js`, `client/src/sections/khabar-dabar/api.js`, `client/src/sections/khabar-dabar/role.js` |
 | Student email codes and SMTP delivery | `backend/controllers/student-auth.controller.js`, `backend/models/auth-code.model.js`, `backend/utils/email.js`, `client/src/shared/AuthPage.jsx` |
@@ -167,7 +169,7 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 - The student menu refreshes foods and meal status every 15 seconds. Closed categories stay visible as disabled tabs with their configured hours; the server checks the same saved window before starting payment.
 - Legacy food categories are matched despite casing or surrounding spaces. A truly unsupported category cannot be ordered; the payment API reports the affected food and category so a KD admin can correct it in menu management.
 - SSLCOMMERZ sandbox is used for hosted checkout. Orders stay pending and are hidden from admins until server-side validation confirms the transaction ID, BDT amount, and currency. No card details are collected by Khabar Dabar.
-- Pending orders have no pickup-token value. `kd_orders` uses a partial unique string index for tokens; after updating the schema, run `node .\sections\khabar-dabar\scripts\fix-order-indexes.js` once from `backend` to replace the old index. This syncs indexes only for `kd_orders` and does not change order documents.
+- Pending orders have no pickup-token value. `kd_orders` uses a partial unique string index for tokens; after updating the schema, run `node .\scripts\khabar-dabar\fix-order-indexes.js` once from `backend` to replace the old index. This syncs indexes only for `kd_orders` and does not change order documents.
 - Gateway returns and IPN callbacks require `KD_PUBLIC_API_URL` to point to a publicly reachable HTTPS backend. Localhost alone cannot receive provider callbacks; use a deployed backend or HTTPS tunnel for end-to-end sandbox testing. No sandbox credentials or callback endpoint were available for this code change, so live sandbox verification remains pending.
 - Only Khabar Dabar records paid transactions. Study paid-topic budgets, Mates & Mobility post budgets, and Business product listing prices are shown as section records, not completed sales or revenue.
 - CampusConnect moderation is for Mates safety reports; Study help topics remain Study requests and are not moderation complaints. Business customers remain in the Business Section's existing inquiry workflow. No shared complaint-intake system is added.
@@ -348,8 +350,8 @@ Packages added: none.
 ### Where to change
 | I want to change... | Files |
 |---|---|
-| Courses, categories, urgencies, statuses, trust labels | `backend/sections/study/config/constants.js`, `client/src/sections/study/utils.js` |
-| Dedicated Study SSLCOMMERZ settings | `backend/sections/study/config/payment-settings.js` |
+| Courses, categories, urgencies, statuses, trust labels | `backend/config/study/constants.js`, `client/src/sections/study/utils.js` |
+| Dedicated Study SSLCOMMERZ settings | `backend/config/study/payment-settings.js` |
 | Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseSearchBar.jsx`, `components/BrowseFilters.jsx`, `components/TopicPreviewCard.jsx`, `components/TopicSidebar.jsx` |
 | Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/TopicDetailsFields.jsx`, `components/ResolvedLibrary.jsx` |
 | Curated notes and past questions | `models/resource.model.js`, `controllers/resource.controller.js`, `routes/resource.routes.js`, `components/Resources.jsx` |
@@ -365,10 +367,10 @@ Packages added: none.
 | Posting & answer rate limiting | `utils/rate-limit.js`, `routes/topic.routes.js` |
 | Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx` |
 | Study profile stats and bookmarks | `models/profile.model.js`, `utils/profile.js` |
-| Study API calls, Postman, and section mounts | `client/src/sections/study/api.js`, `backend/sections/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx`, `docs/study/postman/study.postman_collection.json` |
+| Study API calls, Postman, and section mounts | `client/src/sections/study/api.js`, `backend/routes/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx`, `docs/study/postman/study.postman_collection.json` |
 
 ### Known issues and open decisions
-- Per `docs/instruction.md`, `module 1/` was adapted into `backend/sections/study/` and `client/src/sections/study/` using existing shared auth, shared MongoDB, `St`/`st_` prefixes, one React component per file, and zero new npm packages.
+- Per `docs/instruction.md`, `module 1/` was adapted into Study backend layer folders (`backend/{config,controllers,models,routes,seeds,utils,tests}/study/`) and `client/src/sections/study/` using existing shared auth, shared MongoDB, `St`/`st_` prefixes, one React component per file, and zero new npm packages.
 - Unpaid topics allow any non-owner to apply to help and allow everyone (except owner) to answer until the poster accepts one applicant, after which only the accepted helper can answer. Paid topics allow only one accepted applicant (checking `minTrust`) to answer, locked atomically with `selectedHelpers: { $size: 0 }`.
 - Confirmed FN 2.3 reputation rule: `markBestAnswer` awards 15 reputation points for accepted best answers only (upvotes alone do not grant reputation, and `upvoteCount > 0` is not required to earn best-answer points when a poster clicks `Mark best`).
 - Topic creation (10 req / 10 min) and answer posting (20 req / 10 min) use per-user in-memory sliding-window rate limiting in `utils/rate-limit.js`.
@@ -378,6 +380,7 @@ Packages added: none.
 
 ### Changelog (newest first)
 ```text
+2026-12-21 | merged_project | Moved Study backend files into layer folders (`backend/{config,controllers,models,routes,seeds,utils,tests}/study/`), included local Study bug fixes (BUG-1 to BUG-7), and updated Study docs & tests (37 Study / 60 total backend tests)
 2026-12-19 | Talha | Final pre-PR verification: audited all 114 Study files, ran 57/57 backend tests & client build, passed 29/29 live E2E API assertions against Atlas (minTrust 403, quotes, consultation/chat, availability/booking/overlap/reschedule/cancel, notifications/prefs/logs), generated 60-endpoint Postman collection, and updated docs/study/STUDY_GUIDE.md & Feature_Analysis_Talha_Ali.txt
 2026-12-19 | Talha | Implemented FN 4.3 (In-App & SMS Notifications, Reminders & Delivery Log): added StNotification/st_notifications, StNotificationLog/st_notification_logs, StProfile.notificationPrefs & phone, utils/notify.js (built-in fetch + ST_SMS_* env vars), deduplicated session reminders (utils/reminders.js), event hooks across claims/quotes/replies/escrow/disputes/consultations/bookings, /notifications routes, Alerts bell tab with unread badge, #/notifications UI (Inbox, Channel toggles, Delivery log), and unit tests
 2026-12-19 | Talha | Implemented FN 4.2 (Availability, Slot Booking & Google Calendar): added StAvailability/st_availabilities, StBooking/st_bookings (with partial unique conflict lock), Google Calendar REST helper via ST_GOOGLE_* env vars (graceful fallback), /availability & /bookings endpoints, AvailabilityEditor, SlotBookingModal, BookingsList & #/bookings UI, and unit tests
@@ -464,16 +467,16 @@ Packages added: none.
 ### Where to change
 | I want to change... | Files |
 |---|---|
-| Categories, Dhaka area coordinates, or match score formula | `backend/sections/mates-mobility/config/constants.js` |
-| Mate post fields, validation, filters, edit/close/delete | `backend/sections/mates-mobility/models/post.model.js`, `controllers/post.controller.js`, `client/src/sections/mates-mobility/components/PostForm.jsx` |
+| Categories, Dhaka area coordinates, or match score formula | `backend/config/mates-mobility/constants.js` |
+| Mate post fields, validation, filters, edit/close/delete | `backend/models/mates-mobility/post.model.js`, `backend/controllers/mates-mobility/post.controller.js`, `client/src/sections/mates-mobility/components/PostForm.jsx` |
 | Map pin layout, Google Maps JS/Places loader, or directions links | `client/src/sections/mates-mobility/components/MapBoard.jsx`, `client/src/sections/mates-mobility/googleMapsLoader.js`, `client/src/sections/mates-mobility/constants.js` |
-| Join requests, seat decrement, completion, confirmation | `backend/sections/mates-mobility/controllers/join.controller.js`, `models/join-request.model.js`, `client/src/sections/mates-mobility/components/PostDetailModal.jsx` |
-| Contact detail hiding and private match chat | `backend/sections/mates-mobility/controllers/helpers.js`, `controllers/chat.controller.js`, `models/message.model.js`, `client/src/sections/mates-mobility/components/MatchChatBox.jsx` |
-| Participant ratings, public reviews modal, and profile averages | `backend/sections/mates-mobility/controllers/rating.controller.js`, `models/rating.model.js`, `client/src/sections/mates-mobility/components/RatingAndReportBox.jsx`, `client/src/sections/mates-mobility/components/PublicProfileModal.jsx` |
-| Safety reports and admin moderation / suspension | `backend/sections/mates-mobility/controllers/report.controller.js`, `models/report.model.js`, `models/suspension.model.js`, `client/src/sections/mates-mobility/components/AdminModeration.jsx` |
-| In-app notifications and meetup reminders | `backend/sections/mates-mobility/controllers/notification.controller.js`, `models/notification.model.js`, `client/src/sections/mates-mobility/components/NotificationsPanel.jsx` |
-| User matching profile preferences | `backend/sections/mates-mobility/controllers/profile.controller.js`, `models/profile.model.js`, `client/src/sections/mates-mobility/components/ProfilePanel.jsx` |
-| Section mount points | `backend/sections/mates-mobility/index.js`, `backend/server.js`, `client/src/sections/mates-mobility/index.jsx`, `client/src/App.jsx` |
+| Join requests, seat decrement, completion, confirmation | `backend/controllers/mates-mobility/join.controller.js`, `backend/models/mates-mobility/join-request.model.js`, `client/src/sections/mates-mobility/components/PostDetailModal.jsx` |
+| Contact detail hiding and private match chat | `backend/controllers/mates-mobility/helpers.js`, `backend/controllers/mates-mobility/chat.controller.js`, `backend/models/mates-mobility/message.model.js`, `client/src/sections/mates-mobility/components/MatchChatBox.jsx` |
+| Participant ratings, public reviews modal, and profile averages | `backend/controllers/mates-mobility/rating.controller.js`, `backend/models/mates-mobility/rating.model.js`, `client/src/sections/mates-mobility/components/RatingAndReportBox.jsx`, `client/src/sections/mates-mobility/components/PublicProfileModal.jsx` |
+| Safety reports and admin moderation / suspension | `backend/controllers/mates-mobility/report.controller.js`, `backend/models/mates-mobility/report.model.js`, `backend/models/mates-mobility/suspension.model.js`, `client/src/sections/mates-mobility/components/AdminModeration.jsx` |
+| In-app notifications and meetup reminders | `backend/controllers/mates-mobility/notification.controller.js`, `backend/models/mates-mobility/notification.model.js`, `client/src/sections/mates-mobility/components/NotificationsPanel.jsx` |
+| User matching profile preferences | `backend/controllers/mates-mobility/profile.controller.js`, `backend/models/mates-mobility/profile.model.js`, `client/src/sections/mates-mobility/components/ProfilePanel.jsx` |
+| Section mount points | `backend/routes/mates-mobility/index.js`, `backend/server.js`, `client/src/sections/mates-mobility/index.jsx`, `client/src/App.jsx` |
 
 ### Known issues and open decisions
 - Map View uses preset BRACU/Dhaka coordinates + custom latitude/longitude inputs, an interactive board with Haversine distance (`km`), embedded Google Maps (`output=embed`), and direct Google Maps search/directions links so it works reliably without requiring a paid Google Maps JS API key.

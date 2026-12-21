@@ -12,19 +12,26 @@ See [`docs/module.md`](docs/module.md) for each section's current progress and r
 ## Project layout
 
 ```text
-backend/                         One app-wide Express server
-  config/ controllers/ models/ middleware/ routes/ utils/ seeds/
-  sections/<slug>/                One folder for each section's backend
+backend/                         One app-wide Express server (layer-based structure)
+  config/                        db.js + <slug>/ section configs
+  controllers/                   app-wide auth controllers + <slug>/ section controllers
+  models/                        user/auth-code models + <slug>/ section models
+  middleware/                    app-wide auth and error middleware
+  routes/                        auth.routes.js + <slug>/ (index.js + *.routes.js)
+  utils/                         app-wide helpers + optional <slug>/ helpers
+  seeds/                         demo-users.seed.js + <slug>/ seed data
+  tests/<slug>/                  section unit tests
+  scripts/<slug>/                optional section maintenance/seed scripts
 client/
-  src/shared/                     Client-wide screens and helpers
-  src/sections/<slug>/            One folder for each section's client
+  src/shared/                    Client-wide screens and helpers
+  src/sections/<slug>/           One folder for each section's client
 docs/
-  instruction.md                  Team rules
-  module.md                       Shared feature progress board
-  <slug>/                          Committed section documents
+  instruction.md                 Team rules
+  module.md                      Shared feature progress board
+  <slug>/                        Committed section documents
 ```
 
-**Important:** the backend root is shared by the whole application. Put app-wide backend files in its existing category folders such as `backend/controllers/` or `backend/models/`. **Do not create `backend/shared/` or any other backend folder named `shared`.** Section-specific backend code belongs in `backend/sections/<slug>/`. The client-wide shared folder is `client/src/shared/`.
+**Important:** the backend root layer folders (`config/`, `controllers/`, `models/`, `routes/`, `middleware/`, `utils/`, `seeds/`) are shared by the whole application. Put app-wide backend files directly inside those folders, and put section-specific backend code in `<layer>/<slug>/` subfolders. **Do not create `backend/shared/` or `backend/sections/`.** The client-wide shared folder is `client/src/shared/`.
 
 ## Requirements
 

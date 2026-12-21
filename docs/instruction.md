@@ -1,7 +1,7 @@
 # CampusConnect: Rules for AI Assistants and Members
 
 **Audience:** any AI coding assistant (Claude, ChatGPT, Copilot, Cursor, or any MCP-connected agent) working for **any** member of CSE471 Group 6, and the members themselves.
-**Location:** repository root. Everyone pulls it. Nobody edits it alone: a change needs all four members to agree.
+**Location:** `docs/instruction.md`. Everyone pulls it. Nobody edits it alone: a change needs all four members to agree.
 
 > **Goal:** four people build four sections of **one** app. The code of each section stays **separate**, and every line is **simple enough for a student to explain and change live** during the modification test. If a rule here conflicts with a "clever" idea, the rule wins.
 
@@ -44,7 +44,7 @@ So "Khabar Dabar, Module 2" means: the Module 2 features of the Khabar Dabar sec
 ## 2. The six rules
 
 1. **One repository, one backend server, one client app, one MongoDB database.** No separate projects, no second database.
-2. **One section = one folder on each side** (backend and client). Nothing of the section lives anywhere else.
+2. **One section = one set of section-named folders (`<slug>/`) in each backend layer and one folder on the client.** Nothing of the section lives anywhere else.
 3. **Sections never import from each other.** App-wide backend code lives in categorized folders directly under `backend/`; never create `backend/shared/`. Client-wide code lives in `client/src/shared/`.
 4. **Everything a section creates carries its code:** URL prefix, collection names, model names, environment variables, branch names, commit messages.
 5. **Login is built once in the app-wide backend.** Put it in the appropriate root `controllers/`, `routes/`, `models/`, `middleware/`, and `utils/` folders. Sections use that login and never build their own, read passwords, or talk to Google directly.
@@ -69,38 +69,45 @@ Use the code and slug exactly as written.
 
 ```text
 campusconnect/
-├── instruction.md            this file (shared rules)
-├── module.md                 shared progress board (update every session)
 ├── README.md                 how to run everything
 ├── .gitignore                must contain: node_modules/  .env  dist/  *.local.md
 ├── docs/
+│   ├── instruction.md        this file (shared rules)
+│   ├── module.md             shared progress board (update every session)
 │   └── <slug>/               each member's committed documents: overview, Postman collection, screenshots
 ├── backend/
 │   ├── package.json          ONE package.json for the whole backend ("type": "module")
 │   ├── .env.example          every variable, fake values only
 │   ├── server.js             connects the database, mounts each section with ONE line
-│   ├── config/db.js          the one MongoDB connection
-│   ├── controllers/          app-wide controllers, including login
+│   ├── config/
+│   │   ├── db.js             the one MongoDB connection
+│   │   └── <slug>/           section constants & config (lists, allowed values, payment settings)
+│   ├── controllers/
+│   │   ├── auth.controller.js          app-wide auth controllers (and student-auth, demo-auth)
+│   │   └── <slug>/           section request handling + validation
 │   ├── middleware/           app-wide authentication and request middleware
-│   ├── models/               app-wide models, including users
-│   ├── routes/               app-wide routes, including authentication
-│   ├── utils/                app-wide helpers such as email, passwords, and tokens
-│   ├── seeds/                app-wide demo account seed
-│   └── sections/
-│       └── <slug>/           e.g. khabar-dabar/
-│           ├── index.js      collects this section's routes
-│           ├── config/       constants (lists, allowed values)
-│           ├── routes/       URL -> controller (no logic)
-│           ├── controllers/  request handling + validation
-│           ├── models/       database schemas
-│           └── seed.js       optional demo data
+│   ├── models/
+│   │   ├── user.model.js     app-wide user model (plus auth-code.model.js)
+│   │   └── <slug>/           section database schemas
+│   ├── routes/
+│   │   ├── auth.routes.js    app-wide authentication routes
+│   │   └── <slug>/
+│   │       ├── index.js      collects this section's routes (default-exports one Express Router)
+│   │       └── *.routes.js   URL -> controller (no logic)
+│   ├── utils/
+│   │   ├── email.js          app-wide helpers (auth-token, password, gmail, email)
+│   │   └── <slug>/           optional section-specific helpers
+│   ├── seeds/
+│   │   ├── demo-users.seed.js app-wide demo account seed
+│   │   └── <slug>/seed.js    optional section demo data
+│   ├── tests/<slug>/         section unit tests (*.test.js)
+│   └── scripts/<slug>/       optional one-off section maintenance/seed scripts
 └── client/
     ├── package.json
     └── src/
         ├── main.jsx
         ├── App.jsx           one route line per section
-        ├── shared/           header, footer, login state, API helper
-        ├── pages/            dashboard (home), login, register (team-owned)
+        ├── shared/           header, footer, login state, API helper, CampusAdmin
         └── sections/
             └── <slug>/       e.g. khabar-dabar/
                 ├── index.jsx     the section's page routes
@@ -109,16 +116,16 @@ campusconnect/
                 └── assets/       images
 ```
 
-Each member **owns**: `backend/sections/<slug>/` and `client/src/sections/<slug>/`. Files directly under `backend/` are app-wide; files under `client/src/shared/` are shared client code.
+Each member **owns** their `<slug>/` subfolder inside each backend layer (`backend/config/<slug>/`, `backend/controllers/<slug>/`, `backend/models/<slug>/`, `backend/routes/<slug>/`, `backend/seeds/<slug>/`, plus optional `utils/<slug>/`, `tests/<slug>/`, `scripts/<slug>/`) and `client/src/sections/<slug>/`. Files directly under each `backend/<layer>/` directory are app-wide; files under `client/src/shared/` are shared client code.
 
-> **Do not create `backend/shared/`.** The `backend/` folder itself is the shared backend for the whole application. Put common code in its existing root category folders (`controllers/`, `models/`, `routes/`, `middleware/`, `utils/`, `config/`, or `seeds/`). Only section-specific code belongs under `backend/sections/<slug>/`. The `shared/` folder is for client-wide code at `client/src/shared/` only.
+> **Do not create `backend/shared/` or `backend/sections/`.** The `backend/` root layer folders (`config/`, `controllers/`, `models/`, `routes/`, `middleware/`, `utils/`, `seeds/`) hold app-wide files directly at the top level and each section's files inside `<layer>/<slug>/` subfolders. The `shared/` folder is for client-wide code at `client/src/shared/` only.
 
 ---
 
 ## 5. How a section plugs in (the contract)
 
 ### Backend
-`backend/sections/<slug>/index.js` default-exports **one Express Router**. `server.js` mounts it with one line:
+`backend/routes/<slug>/index.js` default-exports **one Express Router**. `server.js` mounts it with one line:
 
 ```js
 app.use("/api/khabar-dabar", khabarDabarRouter);
@@ -144,12 +151,12 @@ Inside the section, use **relative** links so the section can move without edits
 | Call the API (adds the login token) | n/a | `apiFetch("/api/<slug>/...")` |
 | Database connection | already connected in `server.js` | n/a |
 
-Backend sections import common code from the matching root folder (for example `../../../middleware/auth.middleware.js`). Client sections may import common client code from `@/shared/...`. Do not copy app-wide login or user code into a section.
+Backend section files import common code from the parent layer folder (for example `../../middleware/auth.middleware.js` or `../../models/user.model.js`), and sibling layers via `../../<layer>/<slug>/...`. Client sections may import common client code from `@/shared/...`. Do not copy app-wide login or user code into a section.
 
 ### Roles (from Assignment 01)
 - **user:** a verified, registered person. `tag` says `student` or `faculty`. Every user can use all four sections. There is no anonymous visitor access.
-- **admin:** manages their section's data (for example Khabar Dabar's menu and orders). Sections only check `req.user.role`.
-- Assignment 01 also describes a "Station Staff" role. Khabar Dabar's selected scope merges it into admin. Add a `staff` role only if the group decides together.
+- **admin:** manages their own section's data (for example Khabar Dabar's menu and orders). Check both `req.user.role === "admin" && req.user.section === "<slug>"` or `req.user.role === "campus_admin"`.
+- **campus_admin:** CampusConnect-wide administrator who approves section admins/businesses and views cross-section summaries and Mates safety moderation.
 
 A user never sees admin screens and an admin never sees user-only screens. The role comes from the login, never from a button.
 
@@ -223,7 +230,7 @@ The member must be able to read any file and explain it. Write for a beginner.
 ```bash
 git checkout main && git pull                  # start from the latest main
 git checkout -b kd/feat-pickup-token           # one branch per task
-git add backend/sections/khabar-dabar client/src/sections/khabar-dabar module.md
+git add backend/config/khabar-dabar backend/controllers/khabar-dabar backend/models/khabar-dabar backend/routes/khabar-dabar backend/seeds/khabar-dabar client/src/sections/khabar-dabar docs/module.md
 # Add each approved app-wide path explicitly when the task changes shared backend code.
 git commit -m "kd: add pickup token"
 git pull --rebase origin main                  # bring in teammates' work
@@ -233,7 +240,7 @@ git push -u origin kd/feat-pickup-token        # then open a Pull Request
 - `main` is protected: changes arrive through a Pull Request with one review.
 - Branch: `<code>/<type>-<short-name>` (types: `feat`, `fix`, `docs`, `refactor`). Commit: `<code>: <what changed>`. Shared changes use `shared:`.
 - **Add only your own folders and specifically approved app-wide files**. Never `git add .` blindly.
-- Conflicts may happen in app-wide backend files and other shared files (`server.js`, `backend/controllers/`, `backend/models/`, `backend/routes/`, `backend/middleware/`, `backend/utils/`, `App.jsx`, `module.md`, `.env.example`). Keep **both** sides' lines, run the app, continue. Never delete a teammate's line to make a conflict go away. Never force-push `main`.
+- Conflicts may happen in app-wide backend files and other shared files (`server.js`, `backend/controllers/`, `backend/models/`, `backend/routes/`, `backend/middleware/`, `backend/utils/`, `backend/seeds/`, `App.jsx`, `docs/module.md`, `backend/.env.example`). Keep **both** sides' lines, run the app, continue. Never delete a teammate's line to make a conflict go away. Never force-push `main`.
 - Tag each Module submission: `git tag module1-submission && git push --tags`.
 
 **Pull Request checklist (paste into every PR)**
@@ -265,7 +272,7 @@ The **"Where to change"** table saves the member in the live modification test: 
 
 ## 11. Merging an existing standalone project into this structure
 
-1. Do not copy the old project folder in. Create the section folders from section 4 and move files into them.
+1. Do not copy the old project folder in. Create your `<slug>/` subfolders inside each backend layer (`config/`, `controllers/`, `models/`, `routes/`, `seeds/`, optional `utils/`, `tests/`, `scripts/`) and `client/src/sections/<slug>/`, then move files into them.
 2. Rename URLs to include the slug (`/api/foods` -> `/api/khabar-dabar/foods`) and update the client's API calls.
 3. Rename models and collections with the code prefix (`Food` -> `KdFood` / `kd_foods`).
 4. Delete your own `package.json`, `.env`, and database connection file. Use the shared ones; ask before adding packages.
