@@ -304,6 +304,7 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 | GET | `/api/study/wallet` | Return user's earned balance, held escrow balance, commission rate, and linked transactions | logged-in user |
 | GET | `/api/study/admin/commission` | View active Study Section commission percentage | admin / campus_admin |
 | PUT | `/api/study/admin/commission` | Update Study Section commission percentage (0-100%) | admin / campus_admin |
+| GET | `/api/study/admin/sales` | Return Study escrow sales totals (`Transaction held` & `Transaction completed`) and transactions | Study / Campus admin |
 | POST | `/api/study/topics/:id/disputes` | Raise dispute on Funded/Delivered topic and freeze escrow | seeker / accepted helper |
 | GET | `/api/study/disputes` | List all disputes (admin) or own disputes (user) | logged-in user / admin |
 | PATCH | `/api/study/disputes/:id/resolve` | Atomically resolve Open dispute (full_refund / partial_split / release) | admin / campus_admin |
@@ -380,6 +381,7 @@ Packages added: none.
 
 ### Changelog (newest first)
 ```text
+2026-12-22 | merged_project | Connected Study Section escrow sales (`Transaction held` & `Transaction completed`) to CampusAdmin dashboard and CampusAdminSales via `GET /api/study/admin/sales`
 2026-12-21 | merged_project | Moved Study backend files into layer folders (`backend/{config,controllers,models,routes,seeds,utils,tests}/study/`), included local Study bug fixes (BUG-1 to BUG-7), and updated Study docs & tests (37 Study / 60 total backend tests)
 2026-12-19 | Talha | Final pre-PR verification: audited all 114 Study files, ran 57/57 backend tests & client build, passed 29/29 live E2E API assertions against Atlas (minTrust 403, quotes, consultation/chat, availability/booking/overlap/reschedule/cancel, notifications/prefs/logs), generated 60-endpoint Postman collection, and updated docs/study/STUDY_GUIDE.md & Feature_Analysis_Talha_Ali.txt
 2026-12-19 | Talha | Implemented FN 4.3 (In-App & SMS Notifications, Reminders & Delivery Log): added StNotification/st_notifications, StNotificationLog/st_notification_logs, StProfile.notificationPrefs & phone, utils/notify.js (built-in fetch + ST_SMS_* env vars), deduplicated session reminders (utils/reminders.js), event hooks across claims/quotes/replies/escrow/disputes/consultations/bookings, /notifications routes, Alerts bell tab with unread badge, #/notifications UI (Inbox, Channel toggles, Delivery log), and unit tests

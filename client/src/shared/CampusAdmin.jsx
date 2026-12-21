@@ -8,6 +8,16 @@ const initialOverview = {
   topics: [],
   topicTotal: 0,
   paidTopicTotal: 0,
+  studySalesSummary: {
+    heldCount: 0,
+    heldAmount: 0,
+    completedCount: 0,
+    completedAmount: 0,
+    commissionAmount: 0,
+    helperAmount: 0,
+    refundedCount: 0,
+    refundedAmount: 0,
+  },
   matesPosts: [],
   products: [],
   reports: [],
@@ -70,6 +80,7 @@ export default function CampusAdmin() {
       authApi.getMatesReports(),
       authApi.pendingAdmins(),
       authApi.pendingBusinesses(),
+      authApi.getStudyAdminSales(),
     ]);
 
     const nextErrors = [];
@@ -88,12 +99,14 @@ export default function CampusAdmin() {
     const reports = read(5, "Mates complaints");
     const pendingAdmins = read(6, "Section admin requests");
     const pendingBusinesses = read(7, "Business approvals");
+    const studySales = read(8, "Study sales");
 
     setOverview((current) => ({
       ...current,
       ...(orders ? { orders } : {}),
       ...(study ? { topics: study.topics || [], topicTotal: study.total || 0 } : {}),
       ...(paidStudy ? { paidTopicTotal: paidStudy.total || 0 } : {}),
+      ...(studySales?.summary ? { studySalesSummary: studySales.summary } : {}),
       ...(matesPosts ? { matesPosts } : {}),
       ...(products ? { products: products.products || [] } : {}),
       ...(reports ? { reports } : {}),
@@ -256,7 +269,7 @@ export default function CampusAdmin() {
       <section className="mb-9">
         <div className="mb-3">
           <h2 className="text-xl font-bold">Section sales</h2>
-          <p className="text-sm text-kd-mute">Only Khabar Dabar records paid transaction revenue; other section figures are clearly identified as records, not sales.</p>
+          <p className="text-sm text-kd-mute">Khabar Dabar tracks paid orders; Study tracks escrow transactions held and completed. Other section figures are records, not revenue.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <a href="/khabar-dabar#/sales" className="rounded-2xl border border-kd-line bg-white p-4 hover:shadow-sm">
@@ -267,8 +280,10 @@ export default function CampusAdmin() {
           </a>
           <a href="/campus-admin?view=sales&section=study" className="rounded-2xl border border-kd-line bg-white p-4 hover:shadow-sm">
             <h3 className="font-semibold">Study</h3>
-            <p className="mt-2 text-lg font-bold">Sales not tracked</p>
-            <p className="mt-1 text-xs text-kd-mute">{overview.paidTopicTotal} paid-help requests; budgets are not revenue.</p>
+            <p className="mt-2 text-lg font-bold text-kd-green-deep">{money(overview.studySalesSummary.completedAmount)}</p>
+            <p className="mt-1 text-xs text-kd-mute">Transaction completed ({overview.studySalesSummary.completedCount})</p>
+            <p className="mt-1 text-xs font-medium text-amber-800">Transaction held {money(overview.studySalesSummary.heldAmount)} ({overview.studySalesSummary.heldCount})</p>
+            <p className="mt-1 text-xs text-kd-mute">Commission {money(overview.studySalesSummary.commissionAmount)} · {overview.paidTopicTotal} paid requests</p>
           </a>
           <a href="/campus-admin?view=sales&section=mates-mobility" className="rounded-2xl border border-kd-line bg-white p-4 hover:shadow-sm">
             <h3 className="font-semibold">Mates &amp; Mobility</h3>

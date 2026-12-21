@@ -220,6 +220,9 @@ const getKdOrders = () =>
 const getStudyTopics = (params = {}) =>
   request(`/study/topics${makeQuery(params)}`);
 
+const getStudyAdminSales = (params = {}) =>
+  request(`/study/admin/sales${makeQuery(params)}`);
+
 const getMatesAdminPosts = () =>
   request(`/mates-mobility/posts${makeQuery({ scope: "admin" })}`);
 
@@ -408,6 +411,7 @@ export const authApi = {
   pendingAdmins,
   getKdOrders,
   getStudyTopics,
+  getStudyAdminSales,
   getMatesAdminPosts,
   getMatesReports,
   resolveMatesReport,
