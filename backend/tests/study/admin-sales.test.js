@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { canMarkBestAnswer } from "../../controllers/study/answer-actions.controller.js";
+import { canUserAnswerTopic, getAnswerVisibility } from "../../controllers/study/answer.controller.js";
 import { getAdminSales, getCommission, isStudyOrCampusAdmin, summarizeStudyEscrows, updateCommission } from "../../controllers/study/wallet.controller.js";
 
 test("summarizes Study escrows into held, completed, commission, payout, and refunded totals", () => {
@@ -80,4 +81,32 @@ test("blocks markBestAnswer on Paid escrow lifecycle states", () => {
   for (const status of ["Assigned", "Funded", "Delivered", "Disputed", "Completed", "Refunded"]) {
     assert.equal(canMarkBestAnswer({ requestType: "Paid", status }).status, 409);
   }
+});
+
+test("lets accepted helper answer Paid topic but hides answer from seeker until funded and delivered", () => {
+  const seeker = { id: "seeker1", role: "user" };
+  const helper = { id: "helper1", role: "user" };
+  const admin = { id: "admin1", role: "campus_admin" };
+  const other = { id: "other1", role: "user" };
+  const baseTopic = { requestType: "Paid", author: "seeker1", selectedHelpers: ["helper1"] };
+
+  // Accepted helper can post while Assigned (before funding) and always view their own answer.
+  assert.equal(canUserAnswerTopic({ ...baseTopic, status: "Assigned" }, "helper1").ok, true);
+  assert.equal(getAnswerVisibility({ ...baseTopic, status: "Assigned" }, helper).visible, true);
+  assert.equal(getAnswerVisibility({ ...baseTopic, status: "Assigned" }, admin).visible, true);
+
+  // Seeker and other users cannot see Paid answers while Assigned or Funded (before Delivered).
+  assert.equal(getAnswerVisibility({ ...baseTopic, status: "Assigned" }, seeker).visible, false);
+  assert.match(getAnswerVisibility({ ...baseTopic, status: "Assigned" }, seeker).reason, /funded/i);
+  assert.equal(getAnswerVisibility({ ...baseTopic, status: "Funded" }, seeker).visible, false);
+  assert.match(getAnswerVisibility({ ...baseTopic, status: "Funded" }, seeker).reason, /Delivered/);
+  assert.equal(getAnswerVisibility({ ...baseTopic, status: "Funded" }, other).visible, false);
+
+  // Once Delivered (and after), seeker can see the answer to confirm delivery or raise a dispute.
+  for (const status of ["Delivered", "Completed", "Disputed", "Refunded"]) {
+    assert.equal(getAnswerVisibility({ ...baseTopic, status }, seeker).visible, true);
+  }
+
+  // Unpaid topics remain visible immediately.
+  assert.equal(getAnswerVisibility({ requestType: "Unpaid", status: "In progress", author: "seeker1", selectedHelpers: ["helper1"] }, seeker).visible, true);
 });

@@ -5,6 +5,7 @@ import { StProfile } from "../../models/study/profile.model.js";
 import { StTopic } from "../../models/study/topic.model.js";
 import { getOrCreateProfile } from "../../utils/study/profile.js";
 import { safeNotify } from "../../utils/study/notify.js";
+import { getAnswerVisibility } from "./answer.controller.js";
 
 // Awards milestone Study badges based on StProfile counts.
 async function awardBadges(userId) {
@@ -25,6 +26,9 @@ export async function toggleUpvote(req, res) {
   const answer = await StAnswer.findById(req.params.id);
   if (!answer) return res.status(404).json({ message: "Answer not found" });
   if (String(answer.author) === String(req.user.id)) return res.status(400).json({ message: "You cannot upvote your own answer" });
+  const topic = await StTopic.findById(answer.topic);
+  const visibility = getAnswerVisibility(topic, req.user);
+  if (!visibility.visible) return res.status(403).json({ message: visibility.reason });
 
   let updated = await StAnswer.findOneAndUpdate(
     { _id: answer._id, upvotes: { $ne: req.user.id } },

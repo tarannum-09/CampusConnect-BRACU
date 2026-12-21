@@ -25,6 +25,7 @@ export default function TopicDetail({ id, paymentResult }) {
   const { user } = getStudyAuth();
   const [topic, setTopic] = useState(null);
   const [answers, setAnswers] = useState([]);
+  const [answersMeta, setAnswersMeta] = useState({ total: 0, locked: false, lockedMessage: "" });
   const [ratingsInfo, setRatingsInfo] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -36,7 +37,8 @@ export default function TopicDetail({ id, paymentResult }) {
     try {
       const [tRes, aRes, rRes] = await Promise.all([studyApi.topic(id), studyApi.answers(id), studyApi.topicRatings(id).catch(() => null)]);
       setTopic(tRes.topic);
-      setAnswers(aRes.answers);
+      setAnswers(aRes.answers || []);
+      setAnswersMeta({ total: aRes.total ?? (aRes.answers || []).length, locked: Boolean(aRes.locked), lockedMessage: aRes.lockedMessage || "" });
       setRatingsInfo(rRes);
       setError(null);
     } catch (err) {
@@ -122,17 +124,25 @@ export default function TopicDetail({ id, paymentResult }) {
           {mine && !isPaid && <TopicApplicants topicId={topic._id} hasAccepted={hasAccepted || !active} onAccepted={loadAll} />}
           {!mine && isPaid && <QuoteForm topic={topic} onQuoted={loadAll} />}
           {!mine && active && hasAccepted && !selected && <Notice>A helper has been accepted for this topic. Only the accepted helper can post answers now.</Notice>}
-          {canAnswer && <AnswerForm topicId={topic._id} resolved={topic.status === "Resolved"} onPosted={(answer, msg) => { setAnswers((list) => [...list, answer]); setTopic((t) => ({ ...t, answersCount: (t.answersCount || 0) + 1, status: t.status === "Open" ? "In progress" : t.status })); setNotice(msg); }} />}
+          {canAnswer && <AnswerForm topicId={topic._id} resolved={topic.status === "Resolved"} onPosted={(answer, msg) => { setAnswers((list) => [...list, answer]); setAnswersMeta((m) => ({ ...m, total: m.total + 1 })); setTopic((t) => ({ ...t, answersCount: (t.answersCount || 0) + 1, status: t.status === "Open" ? "In progress" : t.status })); setNotice(msg); }} />}
 
           <section>
-            <h2 className="text-lg font-semibold">{answers.length} answer{answers.length === 1 ? "" : "s"}</h2>
+            <h2 className="text-lg font-semibold">{answersMeta.total} answer{answersMeta.total === 1 ? "" : "s"}</h2>
             <div className="mt-3 space-y-3">
-              {answers.length === 0 && (
+              {answersMeta.locked && (
+                <div className={`${stCard} border-amber-200 bg-amber-50/70 p-5 text-sm text-amber-950`}>
+                  <p className="font-semibold">
+                    {answersMeta.total > 0 ? `${answersMeta.total} answer${answersMeta.total === 1 ? "" : "s"} hidden until unlocked` : "Answers locked"}
+                  </p>
+                  <p className="mt-1 text-xs text-amber-900">{answersMeta.lockedMessage}</p>
+                </div>
+              )}
+              {!answersMeta.locked && answers.length === 0 && (
                 <Empty title="No answers yet">
                   {isPaid && !mine ? "Submit a quote and get accepted to answer this paid topic." : "Be the first helper to answer."}
                 </Empty>
               )}
-              {answers.length > 0 && answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isPaid={isPaid} isTopicOwner={mine} onChanged={loadAll} />)}
+              {!answersMeta.locked && answers.length > 0 && answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isPaid={isPaid} isTopicOwner={mine} onChanged={loadAll} />)}
             </div>
           </section>
 

@@ -381,6 +381,7 @@ Packages added: none.
 
 ### Changelog (newest first)
 ```text
+2026-12-22 | merged_project | Locked Paid topic answers until escrow is funded and the helper marks work Delivered (`getAnswerVisibility` in `answer.controller.js`, locked banner in `TopicDetail.jsx`, upvote guard in `answer-actions.controller.js`, and unit tests); accepted helper can still draft answers before funding
 2026-12-22 | merged_project | Fixed Study transaction bugs: wired 72h auto-confirm interval in `server.js`, scoped commission & dispute admin checks to Study/Campus admin, reconciled `partial_split` totals & table columns in Admin Sales, guarded `markBestAnswer` on Paid escrow states, and allowed Study section admins to open `/campus-admin?view=sales&section=study`
 2026-12-22 | merged_project | Connected Study Section escrow sales (`Transaction held` & `Transaction completed`) to CampusAdmin dashboard and CampusAdminSales via `GET /api/study/admin/sales`
 2026-12-21 | merged_project | Moved Study backend files into layer folders (`backend/{config,controllers,models,routes,seeds,utils,tests}/study/`), included local Study bug fixes (BUG-1 to BUG-7), and updated Study docs & tests (37 Study / 60 total backend tests)

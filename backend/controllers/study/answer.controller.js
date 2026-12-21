@@ -3,8 +3,23 @@ import { StAnswer } from "../../models/study/answer.model.js";
 import { StTopic } from "../../models/study/topic.model.js";
 import { getOrCreateProfile, getProfileMap, publicUser } from "../../utils/study/profile.js";
 import { safeNotify } from "../../utils/study/notify.js";
+import { isStudyOrCampusAdmin } from "./wallet.controller.js";
 
 const AUTHOR_FIELDS = "name tag";
+const PAID_VISIBLE_STATUSES = ["Delivered", "Completed", "Disputed", "Refunded"];
+
+// Checks whether a viewer can read answers on a topic (hides Paid answers until funded & delivered).
+export function getAnswerVisibility(topic, user) {
+  if (!topic || topic.requestType !== "Paid") return { visible: true, reason: "" };
+  const userId = String(user?.id || user?._id || "");
+  const isAdmin = isStudyOrCampusAdmin(user) || user?.role === "moderator";
+  const isAccepted = (topic.selectedHelpers || []).some((id) => String(id) === userId);
+  if (isAdmin || isAccepted || PAID_VISIBLE_STATUSES.includes(topic.status)) return { visible: true, reason: "" };
+  const reason = topic.status === "Funded"
+    ? "Escrow is funded. Waiting for the helper to mark work Delivered so you can view the answer."
+    : "Answer is hidden until escrow is funded and the helper marks the work Delivered.";
+  return { visible: false, reason };
+}
 
 // Checks whether a user is allowed to post an answer under Paid/Unpaid single-helper rules.
 export function canUserAnswerTopic(topic, userId) {
@@ -81,7 +96,11 @@ export async function postAnswer(req, res) {
   await StTopic.updateOne({ _id: topic._id }, { $inc: { answersCount: 1 }, ...(topic.status === "Open" ? { $set: { status: "In progress" } } : {}) });
   await answer.populate("author", AUTHOR_FIELDS);
   const profileMap = new Map([[String(req.user.id), await getOrCreateProfile(req.user.id)]]);
-  await safeNotify({ userId: topic.author, type: "reply", title: "New answer posted", message: `${req.user.name} answered "${topic.title}".`, link: `#/topics/${topic._id}` });
+  const isPaidPending = topic.requestType === "Paid" && !PAID_VISIBLE_STATUSES.includes(topic.status);
+  const noteMsg = isPaidPending
+    ? `${req.user.name} submitted an answer on "${topic.title}". It unlocks after escrow is funded and marked Delivered.`
+    : `${req.user.name} answered "${topic.title}".`;
+  await safeNotify({ userId: topic.author, type: "reply", title: isPaidPending ? "Answer submitted (locked)" : "New answer posted", message: noteMsg, link: `#/topics/${topic._id}` });
 
   res.status(201).json({
     message: topic.status === "Resolved" ? "Answer posted (topic already resolved, no points)" : "Answer posted",
@@ -89,15 +108,19 @@ export async function postAnswer(req, res) {
   });
 }
 
-// GET /api/study/topics/:id/answers - lists answers for a topic sorted by top, newest, or oldest.
+// GET /api/study/topics/:id/answers - lists answers for a topic (locks Paid answers until funded & delivered).
 export async function getAnswers(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
-
+  const visibility = getAnswerVisibility(topic, req.user);
+  if (!visibility.visible) {
+    const total = await StAnswer.countDocuments({ topic: topic._id });
+    return res.json({ topicId: topic._id, status: topic.status, total, locked: true, lockedMessage: visibility.reason, answers: [] });
+  }
   const sorts = { top: { isBest: -1, upvoteCount: -1, createdAt: 1 }, newest: { createdAt: -1 }, oldest: { createdAt: 1 } };
   const answers = await StAnswer.find({ topic: topic._id }).sort(sorts[req.query.sort] || sorts.top).populate("author", AUTHOR_FIELDS);
   const profileMap = await getProfileMap(answers.map((a) => a.author));
-  res.json({ topicId: topic._id, status: topic.status, total: answers.length, answers: answers.map((a) => serializeAnswer(a, req.user.id, profileMap)) });
+  res.json({ topicId: topic._id, status: topic.status, total: answers.length, locked: false, lockedMessage: "", answers: answers.map((a) => serializeAnswer(a, req.user.id, profileMap)) });
 }
 
 // PUT /api/study/answers/:id - edits an answer owned by the caller.
