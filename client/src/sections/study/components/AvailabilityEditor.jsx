@@ -12,6 +12,7 @@ export default function AvailabilityEditor() {
   const [slots, setSlots] = useState([]);
   const [draft, setDraft] = useState(EMPTY_SLOT);
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState(null);
   const [error, setError] = useState(null);
 
@@ -28,9 +29,12 @@ export default function AvailabilityEditor() {
       .catch(setError);
   }, []);
 
-  // Adds a draft window to the local list before saving.
+  // Adds a draft window to the local list after checking start/end times.
   function addWindow(event) {
     event.preventDefault();
+    setError(null);
+    if (draft.mode === "date" && !draft.date) return setError("Choose a date for this window.");
+    if (draft.startTime >= draft.endTime) return setError("Start time must be earlier than end time.");
     const item = {
       dayOfWeek: draft.mode === "weekly" ? Number(draft.dayOfWeek) : null,
       date: draft.mode === "date" ? draft.date : "",
@@ -40,7 +44,8 @@ export default function AvailabilityEditor() {
       active: true,
     };
     setSlots((prev) => [...prev, item]);
-    setNotice("Slot added. Click Save Schedule to publish.");
+    setDirty(true);
+    setNotice("Unsaved changes — click Save Schedule to publish.");
   }
 
   // Persists all availability windows to the backend.
@@ -51,6 +56,7 @@ export default function AvailabilityEditor() {
     try {
       const res = await studyApi.saveAvailability(slots);
       setSlots(res.windows || []);
+      setDirty(false);
       setNotice(res.message);
     } catch (err) {
       setError(err);
@@ -67,7 +73,7 @@ export default function AvailabilityEditor() {
           <p className="text-xs text-kd-mute">Set weekly or dated windows so seekers can book conflict-free sessions.</p>
         </div>
         <button type="button" onClick={saveSchedule} disabled={busy} className={`${stBtnPrimary} ${stBtnSm}`}>
-          {busy ? "Saving…" : "Save Schedule"}
+          {busy ? "Saving…" : dirty ? "Save Schedule *" : "Save Schedule"}
         </button>
       </div>
       {notice && <Notice>{notice}</Notice>}
@@ -106,14 +112,22 @@ export default function AvailabilityEditor() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setSlots((prev) => prev.map((s, i) => (i === idx ? { ...s, active: !s.active } : s)))}
+                  onClick={() => {
+                    setSlots((prev) => prev.map((s, i) => (i === idx ? { ...s, active: !s.active } : s)));
+                    setDirty(true);
+                    setNotice("Unsaved changes — click Save Schedule to publish.");
+                  }}
                   className={`${stBtnGhost} ${stBtnSm}`}
                 >
                   {slot.active ? "Pause" : "Resume"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSlots((prev) => prev.filter((_, i) => i !== idx))}
+                  onClick={() => {
+                    setSlots((prev) => prev.filter((_, i) => i !== idx));
+                    setDirty(true);
+                    setNotice("Unsaved changes — click Save Schedule to publish.");
+                  }}
                   className={`${stBtnGhost} ${stBtnSm} text-red-600`}
                 >
                   Remove

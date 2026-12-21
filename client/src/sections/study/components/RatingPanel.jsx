@@ -50,9 +50,11 @@ export default function RatingPanel({ topicId, ratingsInfo, onRated }) {
         <p className="mt-1 text-sm text-kd-mute">{ratingsInfo?.message || "Both sides rate once after completion."}</p>
       )}
 
-      {doneMessage ? (
-        <Notice className="mt-3">{doneMessage}</Notice>
-      ) : (
+      {doneMessage && <Notice className="mt-3">{doneMessage}</Notice>}
+      {!doneMessage && ratingsInfo?.hasRated && (
+        <Notice className="mt-3">You have already submitted your rating for this request.</Notice>
+      )}
+      {!doneMessage && ratingsInfo?.canRate && (
         <form onSubmit={submitRating} className="mt-4 space-y-3 border-t border-kd-line pt-4">
           <div className="flex items-center gap-2 text-sm">
             <span>Rating:</span>

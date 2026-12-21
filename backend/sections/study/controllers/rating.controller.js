@@ -8,18 +8,29 @@ import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile, getProfileMap, publicUser } from "../utils/profile.js";
 import { computeTrust } from "../utils/trust.js";
 
+// Resolves the helper user ID allowed to participate in mutual rating for Resolved or Completed topics.
+export function resolveRatingHelperId(topic, bestAnswer) {
+  if (!topic) return "";
+  if (topic.status === "Resolved" && bestAnswer?.author) return String(bestAnswer.author?._id || bestAnswer.author);
+  if (topic.status === "Completed" && topic.selectedHelpers?.length > 0) {
+    return String(topic.selectedHelpers[0]?._id || topic.selectedHelpers[0]);
+  }
+  return "";
+}
+
 // ===== FEATURE: Study Section mutual ratings - START =====
 // POST /api/study/topics/:id/ratings - submits one rating between seeker and accepted helper.
 export async function rateExchange(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
-  if (topic.status !== "Resolved" || !topic.bestAnswer) return res.status(400).json({ message: "You can rate only after the topic is resolved" });
-
-  const best = await StAnswer.findById(topic.bestAnswer);
-  if (!best) return res.status(404).json({ message: "Best answer not found" });
-
+  if (!["Resolved", "Completed"].includes(topic.status)) {
+    return res.status(400).json({ message: "You can rate only after the topic is resolved or completed" });
+  }
+  const best = topic.bestAnswer ? await StAnswer.findById(topic.bestAnswer) : null;
   const seekerId = String(topic.author);
-  const helperId = String(best.author);
+  const helperId = resolveRatingHelperId(topic, best);
+  if (!helperId) return res.status(400).json({ message: "No accepted helper found to rate for this topic" });
+
   const me = String(req.user.id);
   if (me !== seekerId && me !== helperId) return res.status(403).json({ message: "Only the poster and chosen helper can rate this exchange" });
 
@@ -48,10 +59,27 @@ export async function getTopicRatings(req, res) {
   const topic = await StTopic.findById(req.params.id);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
 
-  const ratings = await StRating.find({ topic: topic._id }).populate("rater", "name tag").populate("ratee", "name tag");
-  const expired = topic.resolvedAt && Date.now() - topic.resolvedAt.getTime() > REVEAL_RATINGS_AFTER_MS;
+  const [ratings, best] = await Promise.all([
+    StRating.find({ topic: topic._id }).populate("rater", "name tag").populate("ratee", "name tag"),
+    topic.bestAnswer ? StAnswer.findById(topic.bestAnswer).select("author") : Promise.resolve(null),
+  ]);
+  const me = String(req.user.id);
+  const helperId = resolveRatingHelperId(topic, best);
+  const isParticipant = me === String(topic.author) || (helperId && me === helperId);
+  const hasRated = ratings.some((r) => String(r.rater?._id || r.rater) === me);
+  const canRate = Boolean(["Resolved", "Completed"].includes(topic.status) && isParticipant && !hasRated);
+
+  const doneAt = topic.completedAt || topic.resolvedAt;
+  const expired = doneAt && Date.now() - new Date(doneAt).getTime() > REVEAL_RATINGS_AFTER_MS;
   if (ratings.length < 2 && !expired) {
-    return res.json({ topicId: topic._id, visible: false, submitted: ratings.length, message: "Ratings appear once both sides submit, or 7 days after resolution" });
+    return res.json({
+      topicId: topic._id,
+      visible: false,
+      submitted: ratings.length,
+      canRate,
+      hasRated,
+      message: "Ratings appear once both sides submit, or 7 days after completion",
+    });
   }
 
   const profileMap = await getProfileMap(ratings.flatMap((r) => [r.rater, r.ratee]));
@@ -59,6 +87,8 @@ export async function getTopicRatings(req, res) {
     topicId: topic._id,
     visible: true,
     total: ratings.length,
+    canRate,
+    hasRated,
     ratings: ratings.map((r) => ({
       _id: r._id,
       rater: publicUser(r.rater, profileMap.get(String(r.rater?._id))),

@@ -10,14 +10,11 @@ import { StRating } from "../models/rating.model.js";
 import { StTopic } from "../models/topic.model.js";
 import { getOrCreateProfile, getProfileMap } from "../utils/profile.js";
 import { serializeTopic } from "../utils/serialize.js";
+import { canViewPrivateTopicMeta, toList, validateTopicUpdate } from "../utils/topic-validate.js";
+
+export { canViewPrivateTopicMeta, toList, validateTopicUpdate };
 
 const AUTHOR_FIELDS = "name tag";
-const EDITABLE_FIELDS = ["title", "description", "course", "category", "tags", "urgency", "attachments", "anonymous", "budget", "minTrust"];
-
-// Splits comma-separated text into a trimmed array.
-export function toList(value) {
-  return String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
-}
 
 // Validates createTopic fields and returns { error } or { data }.
 export function parseNewTopic(body = {}) {
@@ -89,21 +86,25 @@ export async function getTopics(req, res) {
   res.json({ total, page, pages: Math.ceil(total / limit), topics: topics.map((t) => serializeTopic(t, req.user, profileMap, viewerProfile)) });
 }
 
-// GET /api/study/topics/:id - returns one topic with author, helper, quote, and escrow details.
+// GET /api/study/topics/:id - returns one topic with author, helper, quote, and scoped escrow/dispute details.
 export async function getTopicById(req, res) {
-  const [topic, viewerProfile, viewerQuote, escrow, dispute] = await Promise.all([
+  const [topic, viewerProfile, viewerQuote] = await Promise.all([
     StTopic.findById(req.params.id).populate("author", AUTHOR_FIELDS).populate("selectedHelpers", AUTHOR_FIELDS).populate("claimedBy", AUTHOR_FIELDS),
     getOrCreateProfile(req.user.id),
     StQuote.findOne({ topic: req.params.id, helper: req.user.id }).select("price message status createdAt"),
-    StEscrow.findOne({ topic: req.params.id }).sort({ createdAt: -1 }).select("amount paymentStatus fundedAt releasedAt commissionPercent commissionAmount helperAmount tranId"),
-    StDispute.findOne({ topic: req.params.id }).sort({ createdAt: -1 }).select("status resolution seekerPercent helperPercent reason adminNote resolvedAt createdAt"),
   ]);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   const profileMap = await getProfileMap([topic.author, topic.claimedBy, ...(topic.selectedHelpers || [])]);
   const data = serializeTopic(topic, req.user, profileMap, viewerProfile);
   if (viewerQuote) data.viewerQuote = viewerQuote;
-  if (escrow) data.escrow = escrow;
-  if (dispute) data.dispute = dispute;
+  if (canViewPrivateTopicMeta(topic, req.user)) {
+    const [escrow, dispute] = await Promise.all([
+      StEscrow.findOne({ topic: req.params.id }).sort({ createdAt: -1 }).select("amount paymentStatus fundedAt releasedAt commissionPercent commissionAmount helperAmount tranId"),
+      StDispute.findOne({ topic: req.params.id }).sort({ createdAt: -1 }).select("status resolution seekerPercent helperPercent reason adminNote resolvedAt createdAt"),
+    ]);
+    if (escrow) data.escrow = escrow;
+    if (dispute) data.dispute = dispute;
+  }
   res.json({ topic: data });
 }
 
@@ -114,9 +115,9 @@ export async function updateTopic(req, res) {
   if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can edit this topic" });
   if (!["Open", "In progress"].includes(topic.status)) return res.status(400).json({ message: `A ${topic.status.toLowerCase()} topic cannot be edited` });
 
-  const updates = req.body || {};
-  EDITABLE_FIELDS.forEach((field) => { if (updates[field] !== undefined) topic[field] = updates[field]; });
-  if (topic.requestType === "Paid" && !(Number(topic.budget) > 0)) return res.status(400).json({ message: "A paid request needs a budget greater than 0" });
+  const { error, data } = validateTopicUpdate(topic, req.body || {});
+  if (error) return res.status(400).json({ message: error });
+  Object.assign(topic, data);
 
   await topic.save();
   await topic.populate("author", AUTHOR_FIELDS);

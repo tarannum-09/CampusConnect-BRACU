@@ -13,10 +13,15 @@ export default function ConsultationModal({ helper, topicId, onClose, onRequeste
   // Submits POST /api/study/consultations with helperId, optional topicId, and message.
   async function handleSubmit(event) {
     event.preventDefault();
+    const cleanMessage = message.trim();
+    if (!cleanMessage) {
+      setError("Please write a short message before sending.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const payload = { helperId: helper._id, message };
+      const payload = { helperId: helper._id, message: cleanMessage };
       if (topicId) payload.topicId = topicId;
       const res = await studyApi.requestConsultation(payload);
       if (onRequested) onRequested(res.message);

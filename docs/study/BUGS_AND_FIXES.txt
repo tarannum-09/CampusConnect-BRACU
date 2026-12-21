@@ -1,0 +1,88 @@
+Study Section (st / study) — Bug & Corner-Case Tracker
+Branch: st/feat-module3-complete (local fixes only — NOT pushed)
+Created: 2026-12-19
+Last Updated: 2026-12-19 (All 7/7 bugs fixed and verified)
+
+========================================================================
+BUG LIST
+========================================================================
+
+[FIXED] BUG-1 [High / Privacy]
+  Area: backend/sections/study/controllers/topic.controller.js (getTopicById),
+        backend/sections/study/utils/topic-validate.js (canViewPrivateTopicMeta)
+  Issue: GET /api/study/topics/:id returned `escrow` (tranId, commissionAmount,
+         helperAmount) and `dispute` (reason, adminNote) to ANY logged-in user
+         instead of restricting them to seeker, accepted helper, and admin.
+
+[FIXED] BUG-2 [High / UX]
+  Area: backend/sections/study/controllers/rating.controller.js (getTopicRatings),
+        client/src/sections/study/components/RatingPanel.jsx
+  Issue: RatingPanel rendered to bystanders on Resolved topics (403 on submit)
+         and showed the rating form again after reload for users who already
+         rated (409 on submit).
+
+[FIXED] BUG-3 [Medium / Validation]
+  Area: backend/sections/study/controllers/topic.controller.js (updateTopic),
+        backend/sections/study/utils/topic-validate.js (validateTopicUpdate)
+  Issue: PUT /api/study/topics/:id only checked `budget > 0` for Paid topics and
+         skipped validation on title, description, course, category, urgency,
+         minTrust (0-100), and attachments.
+
+[FIXED] BUG-4 [Medium / Feature Gap]
+  Area: backend/sections/study/controllers/rating.controller.js (resolveRatingHelperId),
+        client/src/sections/study/components/TopicDetail.jsx
+  Issue: Paid topics finished via Confirm Delivery have status "Completed" (no
+         bestAnswer), so RatingPanel never rendered and POST .../ratings rejected
+         them with 400.
+
+[FIXED] BUG-5 [Low / UX]
+  Area: client/src/sections/study/components/ConsultationModal.jsx
+  Issue: Whitespace-only messages bypassed HTML `required` and only failed on
+         the server with 400.
+
+[FIXED] BUG-6 [Low / UX]
+  Area: client/src/sections/study/components/AvailabilityEditor.jsx
+  Issue: Adding a window with startTime >= endTime was accepted locally and only
+         failed on Save Schedule; unsaved Add/Pause/Remove edits had no clear
+         dirty-state warning.
+
+[FIXED] BUG-7 [Low / UX]
+  Area: client/src/sections/study/components/BookingsList.jsx
+  Issue: Reschedule form did not check for past times before calling the API and
+         did not clarify that rescheduling allows any non-overlapping future slot
+         (15-180 min) agreed upon by both parties.
+
+========================================================================
+FIX LOG
+========================================================================
+1. BUG-1 [FIXED] — Added canViewPrivateTopicMeta() in utils/topic-validate.js;
+   getTopicById now queries and returns `escrow` and `dispute` only to the
+   topic author, accepted helper(s), or admin/campus_admin/moderator.
+2. BUG-2 [FIXED] — getTopicRatings now returns `canRate` and `hasRated`;
+   RatingPanel hides the form for non-participants and shows an already-rated
+   notice after reload instead of letting users hit 403/409.
+3. BUG-3 [FIXED] — Extracted validateTopicUpdate() in utils/topic-validate.js
+   (keeping topic.controller.js at 145 lines) validating title, description,
+   course, category, urgency, tags, http(s) attachments, minTrust (0-100), and
+   Paid budget (> 0).
+4. BUG-4 [FIXED] — Added resolveRatingHelperId() in rating.controller.js to
+   support both Resolved topics (bestAnswer.author) and Completed Paid topics
+   (selectedHelpers[0]); TopicDetail renders RatingPanel on both statuses and
+   blind reveal uses completedAt || resolvedAt.
+5. BUG-5 [FIXED] — ConsultationModal now trims the message before sending and
+   blocks whitespace-only submissions immediately with a clear error message.
+6. BUG-6 [FIXED] — AvailabilityEditor now validates date presence and
+   startTime < endTime on Add, tracks unsaved changes with a `dirty` flag,
+   shows an "Unsaved changes" notice, and marks Save Schedule with `*`.
+7. BUG-7 [FIXED] — BookingsList now rejects past reschedule times client-side
+   before calling the API and displays a helper note explaining flexible
+   non-overlapping 15-180 min future slots.
+
+========================================================================
+VERIFICATION (LOCAL — NOT PUSHED)
+========================================================================
+- Unit tests: backend/sections/study/tests/bug-fixes.test.js added (3 tests).
+- Full backend suite (`node --test`): 60/60 passed, 0 failed.
+- Client build (`npm.cmd run build`): succeeded in 498ms.
+- Line-count check: all 9 created/modified files are <= 148 lines.
+- Git push: NONE (changes remain local on st/feat-module3-complete).

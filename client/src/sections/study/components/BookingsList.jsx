@@ -25,6 +25,7 @@ export default function BookingsList({ bookings, onChanged }) {
     event.preventDefault();
     const startDate = new Date(newStart);
     if (Number.isNaN(startDate.getTime())) return setError("Choose a valid date and time");
+    if (startDate.getTime() <= Date.now()) return setError("New session time must be in the future");
     const endDate = new Date(startDate.getTime() + Number(duration) * 60000);
     setBusyId(booking._id);
     setError(null);
@@ -88,14 +89,17 @@ export default function BookingsList({ bookings, onChanged }) {
               </div>
             )}
             {editingId === b._id && (
-              <form onSubmit={(e) => handleReschedule(e, b)} className="grid gap-2 border-t border-kd-line pt-3 sm:grid-cols-3">
-                <input type="datetime-local" required value={newStart} onChange={(e) => setNewStart(e.target.value)} className={stInput} />
-                <select value={duration} onChange={(e) => setDuration(e.target.value)} className={stInput}>
-                  {[15, 30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}
-                </select>
-                <div className="flex gap-2">
-                  <button type="submit" disabled={busyId === b._id} className={`${stBtnPrimary} ${stBtnSm}`}>Save</button>
-                  <button type="button" onClick={() => setEditingId(null)} className={`${stBtnGhost} ${stBtnSm}`}>Close</button>
+              <form onSubmit={(e) => handleReschedule(e, b)} className="space-y-2 border-t border-kd-line pt-3">
+                <p className="text-xs text-kd-mute">Choose any non-overlapping future slot (15–180 min) agreed with your session partner.</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <input type="datetime-local" required value={newStart} onChange={(e) => setNewStart(e.target.value)} className={stInput} />
+                  <select value={duration} onChange={(e) => setDuration(e.target.value)} className={stInput}>
+                    {[15, 30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}
+                  </select>
+                  <div className="flex gap-2">
+                    <button type="submit" disabled={busyId === b._id} className={`${stBtnPrimary} ${stBtnSm}`}>Save</button>
+                    <button type="button" onClick={() => setEditingId(null)} className={`${stBtnGhost} ${stBtnSm}`}>Close</button>
+                  </div>
                 </div>
               </form>
             )}

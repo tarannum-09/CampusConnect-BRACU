@@ -136,7 +136,7 @@ export default function TopicDetail({ id, paymentResult }) {
             </div>
           </section>
 
-          {topic.status === "Resolved" && <RatingPanel topicId={topic._id} ratingsInfo={ratingsInfo} onRated={() => loadAll()} />}
+          {["Resolved", "Completed"].includes(topic.status) && <RatingPanel topicId={topic._id} ratingsInfo={ratingsInfo} onRated={() => loadAll()} />}
         </div>
 
         <TopicSidebar topic={topic} />

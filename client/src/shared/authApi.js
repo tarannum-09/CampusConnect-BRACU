@@ -297,7 +297,7 @@ const getMyProducts = (businessId) =>
   request(`/business/${encodeURIComponent(businessId)}/products`);
 
 const getPublicProducts = (params = {}) =>
-  request(`/business/products/public${makeQuery(params)}`);
+  request(`/business/products${makeQuery(params)}`);
 
 const getPublicBusinessProducts = (businessId) =>
   request(
