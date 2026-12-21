@@ -291,8 +291,8 @@ export default function CampusAdmin() {
           </a>
           <a href="/campus-admin?view=sales&section=mates-mobility" className="rounded-2xl border border-kd-line bg-white p-4 hover:shadow-sm">
             <h3 className="font-semibold">Mates &amp; Mobility</h3>
-            <p className="mt-2 text-lg font-bold">Sales not tracked</p>
-            <p className="mt-1 text-xs text-kd-mute">{overview.matesPosts.length} posted requests; budgets are not revenue.</p>
+            <p className="mt-2 text-lg font-bold">Mates &amp; Mobility records</p>
+            <p className="mt-1 text-xs text-kd-mute">{overview.matesPosts.length} posted mate requests (no sales).</p>
           </a>
           <a href="/campus-admin?view=sales&section=business" className="rounded-2xl border border-kd-line bg-white p-4 hover:shadow-sm">
             <h3 className="font-semibold">Business</h3>

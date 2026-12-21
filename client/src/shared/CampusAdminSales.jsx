@@ -3,7 +3,7 @@ import { authApi } from "./authApi";
 
 const sectionTitles = {
   study: "Study Section sales",
-  "mates-mobility": "Mates & Mobility sales records",
+  "mates-mobility": "Mates & Mobility records",
   business: "Business Section sales records",
 };
 
@@ -94,7 +94,7 @@ export default function CampusAdminSales({ section }) {
   const note = isStudy
     ? "Live Study Section escrow transactions: Transaction held (funded in escrow) and Transaction completed (released to helper minus commission)."
     : isMates
-      ? "These are posted Mates & Mobility budgets, not completed transactions or revenue."
+      ? "These are posted Mates & Mobility requests and optional budgets (no sales or transactions)."
       : "These are available product listing prices from approved businesses, not completed orders or revenue.";
 
   if (!title) {
