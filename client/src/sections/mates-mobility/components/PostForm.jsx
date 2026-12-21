@@ -1,6 +1,6 @@
 // This component renders the create and edit form for Mates & Mobility posts.
 import { useEffect, useState } from "react";
-import { CATEGORIES, CLEAN_OPTIONS, GENDERS, SLEEP_OPTIONS, SMOKING_OPTIONS } from "../constants";
+import { CATEGORIES, CATEGORY_HINTS, CLEAN_OPTIONS, GENDERS, SLEEP_OPTIONS, SMOKING_OPTIONS } from "../constants";
 import { loadGoogleMaps } from "../googleMapsLoader";
 
 const inputCls = "min-h-10 w-full rounded-xl border border-kd-line bg-white px-3 py-2 text-sm";
@@ -33,6 +33,7 @@ export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
     contactNote: initialPost?.contactNote || "",
   });
   const [saving, setSaving] = useState(false);
+  const hints = CATEGORY_HINTS[form.category] || CATEGORY_HINTS.Transport;
 
   useEffect(() => {
     let active = true;
@@ -84,7 +85,7 @@ export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
         seatsNeeded: Number(form.seatsNeeded),
         genderPreference: form.genderPreference,
         department: form.department,
-        budget: Number(form.budget || 0),
+        budget: form.category === "Roommate" ? 0 : Number(form.budget || 0),
         habits: {
           smoking: form.smoking,
           sleepSchedule: form.sleepSchedule,
@@ -120,11 +121,11 @@ export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
         </label>
         <label className="block text-sm sm:col-span-2">
           <span className="mb-1 block font-medium">Post Title</span>
-          <input className={inputCls} placeholder="e.g. Morning Uber share from Uttara to BRACU" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+          <input className={inputCls} placeholder={hints.title} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
         </label>
         <label className="block text-sm sm:col-span-2 lg:col-span-3">
           <span className="mb-1 block font-medium">Why / Purpose</span>
-          <textarea rows="2" className={inputCls} placeholder="Explain the trip, meal plan, room or flat details" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} required />
+          <textarea rows="2" className={inputCls} placeholder={hints.purpose} value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} required />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block font-medium">Area</span>
@@ -133,20 +134,12 @@ export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
           </select>
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Pickup / Meeting Place</span>
-          <input className={inputCls} placeholder="e.g. Gate 1 / Sector 7" value={form.pickupPlace} onChange={(e) => setForm({ ...form, pickupPlace: e.target.value })} />
+          <span className="mb-1 block font-medium">{hints.pickupLabel}</span>
+          <input className={inputCls} placeholder={hints.pickupPlaceholder} value={form.pickupPlace} onChange={(e) => setForm({ ...form, pickupPlace: e.target.value })} />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Destination / Restaurant / Flat</span>
-          <input id="mm-places-input" className={inputCls} placeholder="e.g. Aftabnagar Food Street" value={form.destinationPlace} onChange={(e) => setForm({ ...form, destinationPlace: e.target.value })} />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium">Map Latitude</span>
-          <input type="number" step="any" className={inputCls} value={form.lat} onChange={(e) => setForm({ ...form, lat: e.target.value })} />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium">Map Longitude</span>
-          <input type="number" step="any" className={inputCls} value={form.lng} onChange={(e) => setForm({ ...form, lng: e.target.value })} />
+          <span className="mb-1 block font-medium">{hints.destLabel}</span>
+          <input id="mm-places-input" className={inputCls} placeholder={hints.destPlaceholder} value={form.destinationPlace} onChange={(e) => setForm({ ...form, destinationPlace: e.target.value })} />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block font-medium">Date</span>
@@ -157,13 +150,15 @@ export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
           <input type="time" className={inputCls} value={form.eventTime} onChange={(e) => setForm({ ...form, eventTime: e.target.value })} required />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">Mates / Seats Needed</span>
+          <span className="mb-1 block font-medium">{hints.seatsLabel}</span>
           <input type="number" min="1" max="20" className={inputCls} value={form.seatsNeeded} onChange={(e) => setForm({ ...form, seatsNeeded: e.target.value })} required />
         </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium">Estimated Budget (BDT)</span>
-          <input type="number" min="0" className={inputCls} value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} />
-        </label>
+        {!hints.hideBudget && (
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium">{hints.budgetLabel}</span>
+            <input type="number" min="0" className={inputCls} value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} />
+          </label>
+        )}
         <label className="block text-sm">
           <span className="mb-1 block font-medium">Gender Preference</span>
           <select className={inputCls} value={form.genderPreference} onChange={(e) => setForm({ ...form, genderPreference: e.target.value })}>
@@ -194,11 +189,11 @@ export default function PostForm({ areas, initialPost, onSubmit, onCancel }) {
         </label>
         <label className="block text-sm sm:col-span-2">
           <span className="mb-1 block font-medium">Who Accompanies Whom</span>
-          <input className={inputCls} placeholder="e.g. Going with 1 classmate, need 2 more" value={form.companionsNote} onChange={(e) => setForm({ ...form, companionsNote: e.target.value })} />
+          <input className={inputCls} placeholder={hints.companions} value={form.companionsNote} onChange={(e) => setForm({ ...form, companionsNote: e.target.value })} />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block font-medium">Habit Notes</span>
-          <input className={inputCls} placeholder="e.g. Quiet after 11 PM" value={form.habitNotes} onChange={(e) => setForm({ ...form, habitNotes: e.target.value })} />
+          <input className={inputCls} placeholder={hints.habitNotes} value={form.habitNotes} onChange={(e) => setForm({ ...form, habitNotes: e.target.value })} />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block font-medium">Private Contact Phone</span>

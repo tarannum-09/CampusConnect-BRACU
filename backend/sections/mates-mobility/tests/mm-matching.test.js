@@ -26,29 +26,33 @@ test("computes rule-based match score from profile and post requirements", () =>
     gender: "Male",
     department: "CSE",
     preferredTime: "08:30",
-    habits: { smoking: "Non-smoker" },
+    habits: { smoking: "Non-smoker", sleepSchedule: "Early bird", cleanliness: "Moderate" },
   };
   const strongPost = {
+    category: "Transport",
     area: "Uttara",
     budget: 200,
     genderPreference: "Male",
     department: "CSE",
     eventTime: "08:15",
-    habits: { smoking: "Non-smoker" },
+    habits: { smoking: "Non-smoker", sleepSchedule: "Early bird", cleanliness: "Moderate" },
   };
   const weakPost = {
+    category: "Transport",
     area: "Motijheel",
+    lat: 23.733,
+    lng: 90.4172,
     budget: 900,
     genderPreference: "Female",
     department: "BBA",
     eventTime: "19:00",
-    habits: { smoking: "Smoker" },
+    habits: { smoking: "Smoker", sleepSchedule: "Night owl", cleanliness: "Very tidy" },
   };
 
   const high = computeMatchScore(profile, strongPost);
   const low = computeMatchScore(profile, weakPost);
   assert.equal(high.score, 100);
-  assert.ok(low.score < high.score);
+  assert.equal(low.score, 0);
 });
 
 test("limits Mates moderation access to Mates admins and CampusConnect admins", () => {

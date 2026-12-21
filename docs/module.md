@@ -429,7 +429,7 @@ Packages added: none.
 | GET | `/api/mates-mobility/areas` | List Dhaka and BRACU area coordinates | logged-in user |
 | GET / PUT | `/api/mates-mobility/profile` | Get or save current user's matching profile and contact info | logged-in user |
 | GET | `/api/mates-mobility/profiles/:userId` | Public profile and average rating summary | logged-in user |
-| GET | `/api/mates-mobility/posts` | Browse/filter active posts or `scope=mine` / `scope=joined`; `scope=admin` lists non-removed posts | logged-in user / Mates admin |
+| GET | `/api/mates-mobility/posts` | Browse/filter active posts or `scope=mine` / `scope=joined`; `scope=admin` lists non-removed posts | logged-in user / Mates or Campus admin |
 | POST | `/api/mates-mobility/posts` | Create a new mate request | logged-in user |
 | GET / PUT / DELETE | `/api/mates-mobility/posts/:id` | Read one post, edit own post, or delete own post | logged-in user / poster |
 | PATCH | `/api/mates-mobility/posts/:id/close` | Close own post so it leaves active listings | poster |
@@ -478,10 +478,11 @@ Packages added: none.
 ### Known issues and open decisions
 - Map View uses preset BRACU/Dhaka coordinates + custom latitude/longitude inputs, an interactive board with Haversine distance (`km`), embedded Google Maps (`output=embed`), and direct Google Maps search/directions links so it works reliably without requiring a paid Google Maps JS API key.
 - Account suspension from safety reports is stored in `mm_suspensions` rather than modifying the shared `User` model, blocking suspended users from Mates & Mobility posting/joining without touching shared login code.
-- Mates moderation access is limited to Mates section admins and CampusConnect admins.
+- Mates moderation and `scope=admin` access are limited to `campus_admin` or `admin` with `section === "mates-mobility"`, syncing with `CampusNavigation`, `CampusAdmin`, `CampusAdminSales`, and `CampusModeration`.
 
 ### Changelog (newest first)
 ```text
+2026-12-19 | Mehedi Hasan Jibon | Synced with latest main, CampusNavigation, CampusAdmin, CampusAdminSales, and CampusModeration; added scope=admin, section-scoped admin checks, URL tab sync, area filter datalist, and live chat refresh
 2026-12-08 | Mehedi Hasan Jibon | Ranked browse posts by matchScore descending, added clickable PublicProfileModal, added optional VITE_GOOGLE_MAPS_API_KEY Places/Map loader with fallback, and added docs/mates-mobility overview & Postman collection
 2026-12-08 | Mehedi Hasan Jibon | Built complete Mates & Mobility Modules 1-3 (posts, filters, map & distance, match scoring, join requests, private chat, completion, ratings, safety moderation, notifications), mounted routes/UI, and verified against MongoDB Atlas
 ```

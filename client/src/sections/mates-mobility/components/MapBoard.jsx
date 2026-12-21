@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { CATEGORY_STYLE, googleDirectionsLink, googleMapsLink } from "../constants";
 import { loadGoogleMaps } from "../googleMapsLoader";
 
-const BOUNDS = { minLat: 23.72, maxLat: 23.89, minLng: 90.35, maxLng: 90.47 };
+const BOUNDS = { minLat: 23.72, maxLat: 23.9, minLng: 90.25, maxLng: 90.47 };
 
 // This function converts latitude and longitude into percentage positions inside the map board.
 function toPercent(lat, lng) {
