@@ -5,9 +5,10 @@ import { idOf, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, stInput, timeA
 import { Avatar, ErrorBox, TrustPill } from "./shared";
 
 // Displays a single answer card and handles upvote, edit, delete, and best-answer actions.
-export default function AnswerItem({ answer, topicStatus, isTopicOwner, onChanged }) {
+export default function AnswerItem({ answer, topicStatus, isPaid = false, isTopicOwner, onChanged }) {
   const { user } = getStudyAuth();
   const isAuthor = idOf(answer.author) === userIdOf(user);
+  const canMarkBest = isTopicOwner && ["Open", "In progress"].includes(topicStatus) && !isPaid;
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(answer.body);
   const [code, setCode] = useState(answer.code || "");
@@ -63,7 +64,7 @@ export default function AnswerItem({ answer, topicStatus, isTopicOwner, onChange
           {isAuthor && <span className="text-xs text-kd-mute">👍 {answer.upvoteCount}</span>}
           {isAuthor && !editing && <button type="button" onClick={() => setEditing(true)} className={`${stBtnGhost} ${stBtnSm}`}>Edit</button>}
           {isAuthor && !answer.isBest && <button type="button" onClick={removeAnswer} className={`${stBtnGhost} ${stBtnSm} text-red-600`}>Delete</button>}
-          {isTopicOwner && topicStatus !== "Resolved" && (
+          {canMarkBest && (
             <button type="button" onClick={() => handleAction(() => studyApi.markBestAnswer(answer._id))} className={`${stBtnPrimary} ${stBtnSm}`}>Mark best</button>
           )}
         </div>

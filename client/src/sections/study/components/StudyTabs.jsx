@@ -1,11 +1,12 @@
 // This component renders the Study Section navigation tabs and live topic/bookmark counts.
 import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
+import { isStudyOrCampusAdmin } from "../utils";
 
 // Displays navigation tabs across All topics, Resolved library, Bookmarks, Resources, and My topics.
 export default function StudyTabs({ active, refreshKey }) {
   const { user } = getStudyAuth();
-  const isAdmin = ["admin", "campus_admin"].includes(user?.role);
+  const isAdmin = isStudyOrCampusAdmin(user);
   const [counts, setCounts] = useState({});
 
   useEffect(() => {

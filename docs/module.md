@@ -302,12 +302,12 @@ Backend: `express`, `dotenv`, `mongoose`, `jsonwebtoken`, `nodemailer`. Client: 
 | PATCH | `/api/study/topics/:id/deliver` | Accepted helper marks a Funded Paid topic Delivered | accepted helper |
 | PATCH | `/api/study/topics/:id/confirm-delivery` | Seeker confirms delivery (or auto-confirm after 72h) and atomically releases escrow minus commission | seeker / helper or admin after timeout |
 | GET | `/api/study/wallet` | Return user's earned balance, held escrow balance, commission rate, and linked transactions | logged-in user |
-| GET | `/api/study/admin/commission` | View active Study Section commission percentage | admin / campus_admin |
-| PUT | `/api/study/admin/commission` | Update Study Section commission percentage (0-100%) | admin / campus_admin |
+| GET | `/api/study/admin/commission` | View active Study Section commission percentage | Study / Campus admin |
+| PUT | `/api/study/admin/commission` | Update Study Section commission percentage (0-100%) | Study / Campus admin |
 | GET | `/api/study/admin/sales` | Return Study escrow sales totals (`Transaction held` & `Transaction completed`) and transactions | Study / Campus admin |
 | POST | `/api/study/topics/:id/disputes` | Raise dispute on Funded/Delivered topic and freeze escrow | seeker / accepted helper |
-| GET | `/api/study/disputes` | List all disputes (admin) or own disputes (user) | logged-in user / admin |
-| PATCH | `/api/study/disputes/:id/resolve` | Atomically resolve Open dispute (full_refund / partial_split / release) | admin / campus_admin |
+| GET | `/api/study/disputes` | List all disputes (Study / Campus admin) or own disputes (user) | logged-in user / Study admin |
+| PATCH | `/api/study/disputes/:id/resolve` | Atomically resolve Open dispute (full_refund / partial_split / release) | Study / Campus admin |
 | POST | `/api/study/consultations` | Send private consultation request to a helper (optional `topicId`) | logged-in user |
 | GET | `/api/study/consultations` | List own incoming and outgoing consultations | seeker / helper |
 | PATCH | `/api/study/consultations/:id/respond` | Accept or decline a Pending consultation | requested helper |
@@ -381,6 +381,7 @@ Packages added: none.
 
 ### Changelog (newest first)
 ```text
+2026-12-22 | merged_project | Fixed Study transaction bugs: wired 72h auto-confirm interval in `server.js`, scoped commission & dispute admin checks to Study/Campus admin, reconciled `partial_split` totals & table columns in Admin Sales, guarded `markBestAnswer` on Paid escrow states, and allowed Study section admins to open `/campus-admin?view=sales&section=study`
 2026-12-22 | merged_project | Connected Study Section escrow sales (`Transaction held` & `Transaction completed`) to CampusAdmin dashboard and CampusAdminSales via `GET /api/study/admin/sales`
 2026-12-21 | merged_project | Moved Study backend files into layer folders (`backend/{config,controllers,models,routes,seeds,utils,tests}/study/`), included local Study bug fixes (BUG-1 to BUG-7), and updated Study docs & tests (37 Study / 60 total backend tests)
 2026-12-19 | Talha | Final pre-PR verification: audited all 114 Study files, ran 57/57 backend tests & client build, passed 29/29 live E2E API assertions against Atlas (minTrust 403, quotes, consultation/chat, availability/booking/overlap/reschedule/cancel, notifications/prefs/logs), generated 60-endpoint Postman collection, and updated docs/study/STUDY_GUIDE.md & Feature_Analysis_Talha_Ali.txt

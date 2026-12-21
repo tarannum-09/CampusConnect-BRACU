@@ -3,15 +3,16 @@ import { Router } from "express";
 import { asyncHandler } from "../../middleware/index.js";
 import { requireLogin } from "../../middleware/auth.middleware.js";
 import * as dispute from "../../controllers/study/dispute.controller.js";
+import { isStudyOrCampusAdmin } from "../../controllers/study/wallet.controller.js";
 import { validateId } from "../../utils/study/validate-id.js";
 
 const router = Router();
 router.use(requireLogin);
 
-// Checks for admin or campus_admin because shared requireRole() accepts only one role string.
+// Checks for campus_admin or Study Section admin because shared requireRole() accepts only one role string.
 function requireStudyAdmin(req, res, next) {
-  if (!["admin", "campus_admin"].includes(req.user?.role)) {
-    return res.status(403).json({ message: "Only admins can resolve disputes" });
+  if (!isStudyOrCampusAdmin(req.user)) {
+    return res.status(403).json({ message: "Only Study or Campus admins can resolve disputes" });
   }
   return next();
 }

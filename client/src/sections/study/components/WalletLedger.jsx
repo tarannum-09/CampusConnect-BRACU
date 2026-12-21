@@ -1,7 +1,7 @@
 // This screen shows the user's Study Section earned balance, held escrow, and transaction ledger.
 import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
-import { stCard, stChip, taka, timeAgo } from "../utils";
+import { isStudyOrCampusAdmin, stCard, stChip, taka, timeAgo } from "../utils";
 import AdminCommissionCard from "./AdminCommissionCard";
 import { Breadcrumb, CourseChip, Empty, ErrorBox, Spinner } from "./shared";
 import StudyTabs from "./StudyTabs";
@@ -16,7 +16,7 @@ const TX_STYLES = {
 // Renders wallet balance cards, admin commission controls, and linked StTransaction history.
 export default function WalletLedger() {
   const { user } = getStudyAuth();
-  const isAdmin = ["admin", "campus_admin"].includes(user?.role);
+  const isAdmin = isStudyOrCampusAdmin(user);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);

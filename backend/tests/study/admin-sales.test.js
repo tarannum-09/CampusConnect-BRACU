@@ -1,7 +1,8 @@
 // These tests verify Study Section admin sales summary and section-scoped access control.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAdminSales, isStudyOrCampusAdmin, summarizeStudyEscrows } from "../../controllers/study/wallet.controller.js";
+import { canMarkBestAnswer } from "../../controllers/study/answer-actions.controller.js";
+import { getAdminSales, getCommission, isStudyOrCampusAdmin, summarizeStudyEscrows, updateCommission } from "../../controllers/study/wallet.controller.js";
 
 test("summarizes Study escrows into held, completed, commission, payout, and refunded totals", () => {
   const summary = summarizeStudyEscrows([
@@ -43,4 +44,40 @@ test("restricts Study admin sales to campus_admin and study section admin", asyn
   await getAdminSales({ user: { role: "user" }, query: {} }, res);
   assert.equal(statusCode, 403);
   assert.match(body.message, /Only admins/);
+
+  for (const fn of [getCommission, updateCommission]) {
+    let code = 0;
+    const mockRes = { status(c) { code = c; return this; }, json() { return this; } };
+    await fn({ user: { role: "admin", section: "khabar-dabar" }, body: { commissionPercent: 5 } }, mockRes);
+    assert.equal(code, 403);
+  }
+});
+
+test("reconciles partial_split disputes accurately in sales summary", () => {
+  const summary = summarizeStudyEscrows([
+    // 60/40 majority-refund split on 500 Tk (10% commission on 200 Tk helper gross = 20, payout = 180, refund = 300)
+    { paymentStatus: "refunded", amount: 500, commissionAmount: 20, helperAmount: 180 },
+    // 40/60 majority-release split on 500 Tk (10% commission on 300 Tk helper gross = 30, payout = 270, refund = 200)
+    { paymentStatus: "released", amount: 500, commissionAmount: 30, helperAmount: 270 },
+  ]);
+
+  assert.deepEqual(summary, {
+    heldCount: 0,
+    heldAmount: 0,
+    completedCount: 2,
+    completedAmount: 500,
+    commissionAmount: 50,
+    helperAmount: 450,
+    refundedCount: 2,
+    refundedAmount: 500,
+  });
+});
+
+test("blocks markBestAnswer on Paid escrow lifecycle states", () => {
+  assert.equal(canMarkBestAnswer({ requestType: "Unpaid", status: "Open" }).ok, true);
+  assert.equal(canMarkBestAnswer({ requestType: "Unpaid", status: "In progress" }).ok, true);
+  assert.equal(canMarkBestAnswer({ requestType: "Unpaid", status: "Resolved" }).ok, false);
+  for (const status of ["Assigned", "Funded", "Delivered", "Disputed", "Completed", "Refunded"]) {
+    assert.equal(canMarkBestAnswer({ requestType: "Paid", status }).status, 409);
+  }
 });

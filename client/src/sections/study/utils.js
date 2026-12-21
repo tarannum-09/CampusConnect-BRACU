@@ -77,6 +77,7 @@ export const idOf = (value) => (value && typeof value === "object" ? String(valu
 export const userIdOf = (user) => String(user?.id || user?._id || "");
 export const isSelectedHelper = (topic, user) => Boolean(user && (topic?.selectedHelpers || []).some((h) => idOf(h) === userIdOf(user)));
 export const isOwner = (topic, user) => Boolean(user && topic?.author && idOf(topic.author) === userIdOf(user));
+export const isStudyOrCampusAdmin = (user) => user?.role === "campus_admin" || (user?.role === "admin" && user?.section === "study");
 
 // Splits comma-separated text into non-empty trimmed items.
 export function splitList(text) {

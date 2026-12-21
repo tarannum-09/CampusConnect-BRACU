@@ -28,6 +28,7 @@ const sections = [
     adminFeatures: [
       { label: "Study Browse", href: "/study#/" },
       { label: "Study Resources", href: "/study#/resources" },
+      { label: "Study Sales", href: "/campus-admin?view=sales&section=study" },
     ],
   },
   {
@@ -105,7 +106,8 @@ export default function CampusNavigation({ path }) {
   ];
   const currentUrl = new URL(currentHref);
   const adminView = currentUrl.searchParams.get("view");
-  const activeSalesKey = isCampusAdmin && adminView === "sales"
+  const isStudyAdmin = sectionAdmin && user?.section === "study";
+  const activeSalesKey = (isCampusAdmin || isStudyAdmin) && adminView === "sales"
     ? currentUrl.searchParams.get("section")
     : isCampusAdmin && path === "/khabar-dabar" && currentUrl.hash.startsWith("#/sales")
       ? "khabar-dabar"

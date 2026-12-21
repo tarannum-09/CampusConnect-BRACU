@@ -5,6 +5,7 @@ import { notFound, errorHandler } from "./middleware/index.js";
 import khabarDabarRouter from "./routes/khabar-dabar/index.js";
 import { seedKdDemoMenu } from "./seeds/khabar-dabar/seed.js";
 import studyRouter from "./routes/study/index.js";
+import { autoConfirmExpiredDeliveries } from "./controllers/study/delivery.controller.js";
 import { seedStDemoData } from "./seeds/study/seed.js";
 import { StTopic } from "./models/study/topic.model.js";
 import matesMobilityRouter from "./routes/mates-mobility/index.js";
@@ -88,6 +89,16 @@ try {
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
+
+  // Periodically auto-confirm Delivered Paid Study topics past the 72h timeout.
+  const runAutoConfirm = () => {
+    autoConfirmExpiredDeliveries().catch((err) => {
+      console.error("Study auto-confirm check failed:", err.message);
+    });
+  };
+  runAutoConfirm();
+  const autoConfirmTimer = setInterval(runAutoConfirm, 15 * 60 * 1000);
+  autoConfirmTimer.unref();
 } catch (error) {
   if (
     error.message &&

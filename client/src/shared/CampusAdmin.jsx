@@ -164,7 +164,11 @@ export default function CampusAdmin() {
   }
 
   const auth = getAuth();
-  if (!auth.user || auth.user.role !== "campus_admin") {
+  const isCampusAdmin = auth.user?.role === "campus_admin";
+  const isStudyAdmin = auth.user?.role === "admin" && auth.user?.section === "study";
+  const canViewStudySales = view === "sales" && salesSection === "study" && (isCampusAdmin || isStudyAdmin);
+
+  if (!auth.user || (!isCampusAdmin && !canViewStudySales)) {
     return (
       <main className="mx-auto max-w-md px-4 py-10">
         <p className="rounded-2xl bg-red-50 p-4 text-red-700">CampusConnect admin login required.</p>

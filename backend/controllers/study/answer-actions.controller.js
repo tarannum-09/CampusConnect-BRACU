@@ -48,6 +48,18 @@ export function bestAnswerPoints() {
   return BEST_ANSWER_POINTS;
 }
 
+// Checks whether a topic can be resolved via markBestAnswer (blocks Paid escrow lifecycle states).
+export function canMarkBestAnswer(topic) {
+  if (!topic) return { ok: false, status: 404, message: "Topic not found" };
+  if (topic.requestType === "Paid" && ["Assigned", "Funded", "Delivered", "Disputed", "Completed", "Refunded"].includes(topic.status)) {
+    return { ok: false, status: 409, message: "Paid topics in progress must use delivery confirmation or dispute resolution instead of marking a best answer" };
+  }
+  if (!["Open", "In progress"].includes(topic.status)) {
+    return { ok: false, status: 409, message: `A ${topic.status.toLowerCase()} topic cannot mark a best answer` };
+  }
+  return { ok: true };
+}
+
 // PATCH /api/study/answers/:id/best - marks best answer, resolves topic, and awards accepted-answer points/badges.
 export async function markBestAnswer(req, res) {
   const answer = await StAnswer.findById(req.params.id);
@@ -56,9 +68,11 @@ export async function markBestAnswer(req, res) {
   const topic = await StTopic.findById(answer.topic);
   if (!topic) return res.status(404).json({ message: "Topic not found" });
   if (String(topic.author) !== String(req.user.id)) return res.status(403).json({ message: "Only the poster can mark the best answer" });
+  const check = canMarkBestAnswer(topic);
+  if (!check.ok) return res.status(check.status).json({ message: check.message });
 
   const resolved = await StTopic.findOneAndUpdate(
-    { _id: topic._id, bestAnswer: null },
+    { _id: topic._id, bestAnswer: null, status: { $in: ["Open", "In progress"] } },
     { bestAnswer: answer._id, status: "Resolved", resolvedAt: new Date() },
     { returnDocument: "after" }
   );

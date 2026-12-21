@@ -215,9 +215,22 @@ export default function CampusAdminSales({ section }) {
                           {record.statusLabel || record.paymentStatus}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-medium">{money(record.amount)}</td>
-                      <td className="px-4 py-3">{record.paymentStatus === "released" ? money(record.commissionAmount) : "—"}</td>
-                      <td className="px-4 py-3">{record.paymentStatus === "released" ? money(record.helperAmount) : "—"}</td>
+                      <td className="px-4 py-3 font-medium">
+                        {money(record.amount)}
+                        {record.refundAmount > 0 && record.helperAmount > 0 && (
+                          <span className="block text-xs font-normal text-kd-mute">Refund {money(record.refundAmount)}</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {record.paymentStatus === "released" || Number(record.commissionAmount || 0) > 0
+                          ? money(record.commissionAmount)
+                          : "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        {record.paymentStatus === "released" || Number(record.helperAmount || 0) > 0
+                          ? money(record.helperAmount)
+                          : "—"}
+                      </td>
                       <td className="px-4 py-3 font-mono text-xs text-kd-mute">{record.tranId || "—"}</td>
                       <td className="px-4 py-3 whitespace-nowrap">{date(record.releasedAt || record.fundedAt || record.updatedAt || record.createdAt)}</td>
                     </>

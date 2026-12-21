@@ -46,18 +46,37 @@ export function summarizeStudyEscrows(escrows = []) {
   };
 
   for (const row of escrows) {
-    const amount = Number(row.amount || 0);
+    const amount = roundMoney(row.amount || 0);
+    const commission = roundMoney(row.commissionAmount || 0);
+    const helper = roundMoney(row.helperAmount || 0);
+    const helperGross = roundMoney(helper + commission);
+    const refundShare = roundMoney(Math.max(0, amount - helperGross));
+
     if (row.paymentStatus === "funded") {
       summary.heldCount += 1;
       summary.heldAmount += amount;
     } else if (row.paymentStatus === "released") {
       summary.completedCount += 1;
-      summary.completedAmount += amount;
-      summary.commissionAmount += Number(row.commissionAmount || 0);
-      summary.helperAmount += Number(row.helperAmount || 0);
+      summary.commissionAmount += commission;
+      summary.helperAmount += helper;
+      if (helperGross > 0 && refundShare > 0) {
+        summary.completedAmount += helperGross;
+        summary.refundedCount += 1;
+        summary.refundedAmount += refundShare;
+      } else {
+        summary.completedAmount += amount;
+      }
     } else if (row.paymentStatus === "refunded") {
       summary.refundedCount += 1;
-      summary.refundedAmount += amount;
+      if (helperGross > 0) {
+        summary.refundedAmount += refundShare;
+        summary.completedCount += 1;
+        summary.completedAmount += helperGross;
+        summary.commissionAmount += commission;
+        summary.helperAmount += helper;
+      } else {
+        summary.refundedAmount += amount;
+      }
     }
   }
 
@@ -110,7 +129,7 @@ export async function getMyWallet(req, res) {
 
 // GET /api/study/admin/commission - returns active Study Section commission percentage for admins.
 export async function getCommission(req, res) {
-  if (!["admin", "campus_admin"].includes(req.user?.role)) {
+  if (!isStudyOrCampusAdmin(req.user)) {
     return res.status(403).json({ message: "Only admins can view commission settings" });
   }
   const commission = await getActiveCommission();
@@ -119,7 +138,7 @@ export async function getCommission(req, res) {
 
 // PUT /api/study/admin/commission - updates the Study Section commission percentage in st_settings.
 export async function updateCommission(req, res) {
-  if (!["admin", "campus_admin"].includes(req.user?.role)) {
+  if (!isStudyOrCampusAdmin(req.user)) {
     return res.status(403).json({ message: "Only admins can update commission settings" });
   }
   const { error, value } = validateCommissionPercent(req.body?.commissionPercent);
@@ -163,10 +182,16 @@ export async function getAdminSales(req, res) {
     ? allEscrows.filter((row) => row.paymentStatus === mappedStatus)
     : allEscrows;
 
-  const transactions = filtered.map((row) => ({
-    ...row,
-    statusLabel: ESCROW_STATUS_LABELS[row.paymentStatus] || row.paymentStatus,
-  }));
+  const transactions = filtered.map((row) => {
+    const settled = row.paymentStatus === "released" || row.paymentStatus === "refunded";
+    const helperGross = roundMoney(Number(row.helperAmount || 0) + Number(row.commissionAmount || 0));
+    const refundAmount = settled ? roundMoney(Math.max(0, Number(row.amount || 0) - helperGross)) : 0;
+    return {
+      ...row,
+      refundAmount,
+      statusLabel: ESCROW_STATUS_LABELS[row.paymentStatus] || row.paymentStatus,
+    };
+  });
 
   res.json({ summary, transactions });
 }

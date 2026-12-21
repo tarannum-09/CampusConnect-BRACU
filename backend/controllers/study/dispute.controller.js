@@ -7,6 +7,7 @@ import { StTopic } from "../../models/study/topic.model.js";
 import { applyDisputeStats, computeDisputeSettlement, settleDisputeEscrow, validateDisputeInput, validateResolutionInput } from "../../utils/study/dispute-ledger.js";
 import { getActiveCommission, runInTransaction } from "../../utils/study/ledger.js";
 import { safeNotify } from "../../utils/study/notify.js";
+import { isStudyOrCampusAdmin } from "./wallet.controller.js";
 
 export { validateDisputeInput, validateResolutionInput };
 
@@ -98,7 +99,7 @@ export async function raiseDispute(req, res) {
 
 // GET /api/study/disputes - lists all disputes for admins, or only involved disputes for users.
 export async function listDisputes(req, res) {
-  const isAdmin = ["admin", "campus_admin"].includes(req.user?.role);
+  const isAdmin = isStudyOrCampusAdmin(req.user);
   const filter = isAdmin ? {} : { $or: [{ raisedBy: req.user.id }, { againstUser: req.user.id }] };
   if (["Open", "Resolved"].includes(req.query?.status)) filter.status = req.query.status;
 

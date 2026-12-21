@@ -1,7 +1,7 @@
 // This screen lists Study escrow disputes for admins to resolve and for participants to track.
 import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
-import { stBtnGhost, stBtnSm, stCard, stChip, taka, timeAgo } from "../utils";
+import { isStudyOrCampusAdmin, stBtnGhost, stBtnSm, stCard, stChip, taka, timeAgo } from "../utils";
 import DisputeResolveForm from "./DisputeResolveForm";
 import { Breadcrumb, CourseChip, Empty, ErrorBox, Notice, Spinner } from "./shared";
 import StudyTabs from "./StudyTabs";
@@ -15,7 +15,7 @@ const RESOLUTION_LABELS = {
 // Displays Open/Resolved disputes with admin resolution controls and evidence review.
 export default function Disputes() {
   const { user } = getStudyAuth();
-  const isAdmin = ["admin", "campus_admin"].includes(user?.role);
+  const isAdmin = isStudyOrCampusAdmin(user);
   const [filter, setFilter] = useState("");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);

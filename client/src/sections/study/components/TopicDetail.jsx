@@ -132,7 +132,7 @@ export default function TopicDetail({ id, paymentResult }) {
                   {isPaid && !mine ? "Submit a quote and get accepted to answer this paid topic." : "Be the first helper to answer."}
                 </Empty>
               )}
-              {answers.length > 0 && answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isTopicOwner={mine} onChanged={loadAll} />)}
+              {answers.length > 0 && answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isPaid={isPaid} isTopicOwner={mine} onChanged={loadAll} />)}
             </div>
           </section>
 
