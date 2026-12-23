@@ -18,6 +18,7 @@ const initialOverview = {
     refundedCount: 0,
     refundedAmount: 0,
   },
+  businessSalesSummary: null,
   matesPosts: [],
   products: [],
   reports: [],
@@ -81,6 +82,7 @@ export default function CampusAdmin() {
       authApi.pendingAdmins(),
       authApi.pendingBusinesses(),
       authApi.getStudyAdminSales(),
+      authApi.getBusinessAdminSales(),
     ]);
 
     const nextErrors = [];
@@ -100,6 +102,7 @@ export default function CampusAdmin() {
     const pendingAdmins = read(6, "Section admin requests");
     const pendingBusinesses = read(7, "Business approvals");
     const studySales = read(8, "Study sales");
+    const businessSales = read(9, "Business sales");
 
     setOverview((current) => ({
       ...current,
@@ -107,6 +110,7 @@ export default function CampusAdmin() {
       ...(study ? { topics: study.topics || [], topicTotal: study.total || 0 } : {}),
       ...(paidStudy ? { paidTopicTotal: paidStudy.total || 0 } : {}),
       ...(studySales?.summary ? { studySalesSummary: studySales.summary } : {}),
+      ...(businessSales?.summary ? { businessSalesSummary: businessSales.summary } : {}),
       ...(matesPosts ? { matesPosts } : {}),
       ...(products ? { products: products.products || [] } : {}),
       ...(reports ? { reports } : {}),
@@ -167,8 +171,10 @@ export default function CampusAdmin() {
   const isCampusAdmin = auth.user?.role === "campus_admin";
   const isStudyAdmin = auth.user?.role === "admin" && auth.user?.section === "study";
   const canViewStudySales = view === "sales" && salesSection === "study" && (isCampusAdmin || isStudyAdmin);
+  const isBusinessAdmin = auth.user?.role === "admin" && auth.user?.section === "business";
+  const canViewBusinessSales = view === "sales" && salesSection === "business" && isBusinessAdmin;
 
-  if (!auth.user || (!isCampusAdmin && !canViewStudySales)) {
+  if (!auth.user || (!isCampusAdmin && !canViewStudySales && !canViewBusinessSales)) {
     return (
       <main className="mx-auto max-w-md px-4 py-10">
         <p className="rounded-2xl bg-red-50 p-4 text-red-700">CampusConnect admin login required.</p>
@@ -273,7 +279,7 @@ export default function CampusAdmin() {
       <section className="mb-9">
         <div className="mb-3">
           <h2 className="text-xl font-bold">Section sales</h2>
-          <p className="text-sm text-kd-mute">Khabar Dabar tracks paid orders; Study tracks escrow transactions held and completed. Other section figures are records, not revenue.</p>
+          <p className="text-sm text-kd-mute">Khabar Dabar tracks paid orders; Study tracks escrow transactions held and completed; Business tracks completed orders. Mates &amp; Mobility figures are records, not revenue.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <a href="/khabar-dabar#/sales" className="rounded-2xl border border-kd-line bg-white p-4 hover:shadow-sm">
@@ -296,8 +302,16 @@ export default function CampusAdmin() {
           </a>
           <a href="/campus-admin?view=sales&section=business" className="rounded-2xl border border-kd-line bg-white p-4 hover:shadow-sm">
             <h3 className="font-semibold">Business</h3>
-            <p className="mt-2 text-lg font-bold">Sales not tracked</p>
-            <p className="mt-1 text-xs text-kd-mute">{overview.products.length} available listings; prices are not completed sales.</p>
+            {overview.businessSalesSummary ? (
+              <>
+                <p className="mt-2 text-lg font-bold text-kd-green-deep">{money(overview.businessSalesSummary.completedAmount)}</p>
+                <p className="mt-1 text-xs text-kd-mute">Today {money(overview.businessSalesSummary.todayAmount)} · Month {money(overview.businessSalesSummary.monthAmount)}</p>
+                <p className="mt-1 text-xs font-medium text-amber-800">In progress {money(overview.businessSalesSummary.inProgressAmount)} ({overview.businessSalesSummary.inProgressCount})</p>
+                <p className="mt-1 text-xs text-kd-mute">{overview.businessSalesSummary.completedCount} completed orders · {overview.products.length} listings</p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-kd-mute">{overview.products.length} available listings</p>
+            )}
           </a>
         </div>
       </section>

@@ -299,6 +299,9 @@ const createProduct = (businessId, body) =>
 const getMyProducts = (businessId) =>
   request(`/business/${encodeURIComponent(businessId)}/products`);
 
+const getBusinessAdminSales = (params = {}) =>
+  request(`/business/admin/sales${makeQuery(params)}`);
+
 const getPublicProducts = (params = {}) =>
   request(`/business/products${makeQuery(params)}`);
 
@@ -412,6 +415,7 @@ export const authApi = {
   getKdOrders,
   getStudyTopics,
   getStudyAdminSales,
+  getBusinessAdminSales,
   getMatesAdminPosts,
   getMatesReports,
   resolveMatesReport,

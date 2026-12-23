@@ -4,6 +4,7 @@ import { BzProduct } from "../../models/business/product.model.js";
 import { BzOrder } from "../../models/business/order.model.js";
 import { ORDER_NEXT_STEPS } from "../../config/business/constants.js";
 import { getUserId, isValidId, sendEmailSafely } from "./helpers.js";
+import { buildStatusEmail } from "./order-emails.js";
 
 // ===== FEATURE: Stock on accept and cancel - START =====
 // Take stock for every item. If one item is short, give back what was taken and return false.
@@ -80,11 +81,9 @@ export async function updateOrderStatus(req, res) {
   order.statusHistory.push({ status: newStatus, changedBy: me, changedAt: new Date() });
   await order.save();
 
-  sendEmailSafely(
-    order.buyer.email,
-    `Your order ${order.orderNumber} is ${newStatus}`,
-    `Your order from ${order.business.businessName} is now ${newStatus.toUpperCase()}.\nOpen CampusConnect to see the details.`
-  );
+  // Email the buyer (accepted = order confirmation).
+  const email = buildStatusEmail(order, newStatus);
+  sendEmailSafely(order.buyer.email, email.subject, email.text);
   res.json({ message: `Order marked ${newStatus}`, order });
 }
 // ===== FEATURE: Order status tracking - END =====

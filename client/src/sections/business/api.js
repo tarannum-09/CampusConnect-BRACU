@@ -76,4 +76,5 @@ export const bzApi = {
   orders: (box) => request(`/orders${toQuery({ box })}`),
   setOrderStatus: (id, status) => request(`/orders/${id}/status`, { method: "PATCH", body: { status } }),
   analytics: (params) => request(`/analytics${toQuery(params)}`),
+  adminSales: (status) => request(`/admin/sales${toQuery({ status })}`),
 };

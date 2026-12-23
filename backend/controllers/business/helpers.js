@@ -42,7 +42,9 @@ export function onlyAdmins(req, res, next) {
 // Send an email in the background; a Gmail problem never breaks the request.
 export function sendEmailSafely(to, subject, text) {
   if (!to) return;
-  sendBusinessEmail({ to, subject, text }).catch((error) => {
+  sendBusinessEmail({ to, subject, text }).then(() => {
+    console.log(`Business email sent to ${to}: ${subject}`);
+  }).catch((error) => {
     console.error("Business email was not sent:", error.message);
   });
 }

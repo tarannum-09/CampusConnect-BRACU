@@ -34,6 +34,7 @@ export const ORDER_NEXT_STEPS = {
 // How a buyer receives an order, and how they pay.
 export const FULFILLMENT_TYPES = ["pickup", "delivery"];
 export const PAYMENT_METHODS = ["cash_on_pickup", "cash_on_delivery"];
+export const ORDER_PAYMENT_LABELS = { cash_on_pickup: "Cash on pickup", cash_on_delivery: "Cash on delivery" };
 
 // Size limits used by validation.
 export const LIMITS = {

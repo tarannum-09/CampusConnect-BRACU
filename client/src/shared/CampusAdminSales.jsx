@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { authApi } from "./authApi";
+import BusinessSalesReport from "../sections/business/components/BusinessSalesReport";
 
 const sectionTitles = {
   study: "Study Section sales",
   "mates-mobility": "Mates & Mobility records",
-  business: "Business Section sales records",
+  business: "Business Section sales",
 };
 
 const emptyStudySummary = {
@@ -69,8 +70,7 @@ export default function CampusAdminSales({ section }) {
         if (section === "mates-mobility") {
           rows = await authApi.getMatesAdminPosts();
         } else if (section === "business") {
-          const result = await authApi.getPublicProducts();
-          rows = result.products || [];
+          return; // BusinessSalesReport loads its own data
         } else {
           throw new Error("Unknown sales section.");
         }
@@ -95,7 +95,7 @@ export default function CampusAdminSales({ section }) {
     ? "Live Study Section escrow transactions: Transaction held (funded in escrow) and Transaction completed (released to helper minus commission)."
     : isMates
       ? "These are posted Mates & Mobility requests and optional budgets (no sales or transactions)."
-      : "These are available product listing prices from approved businesses, not completed orders or revenue.";
+      : "Business Section orders. Revenue counts only Completed orders; Accepted and Ready are in progress.";
 
   if (!title) {
     return <p className="rounded-xl bg-red-50 p-4 text-red-700">Unknown sales section.</p>;
@@ -159,7 +159,9 @@ export default function CampusAdminSales({ section }) {
         </div>
       )}
 
-      {error && (
+      {section === "business" && <BusinessSalesReport />}
+
+      {section !== "business" && error && (
         <div className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700" role="alert">
           {error}
           <button type="button" onClick={() => window.location.reload()} className="ml-3 font-semibold underline">
@@ -167,8 +169,8 @@ export default function CampusAdminSales({ section }) {
           </button>
         </div>
       )}
-      {loading && <p className="py-10 text-center text-kd-mute">Loading records...</p>}
-      {!loading && !error && (
+      {section !== "business" && loading && <p className="py-10 text-center text-kd-mute">Loading records...</p>}
+      {section !== "business" && !loading && !error && (
         <div className="overflow-x-auto rounded-2xl border border-kd-line bg-white">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-neutral-50 text-kd-mute">
