@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { studyApi } from "../api";
 import { courseName, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, timeAgo } from "../utils";
 import { Avatar, Breadcrumb, Empty, ErrorBox, Notice, Spinner, TrustBar, TrustPill } from "./shared";
+import ProfileTrigger from "./ProfileTrigger";
 
 // Renders applicant cards sorted by trust score with expandable profile breakdown.
 export default function Applicants({ id }) {
@@ -80,9 +81,13 @@ export default function Applicants({ id }) {
                 return (
                   <li key={app.applicationId} className="py-5">
                     <div className="flex flex-col gap-4 sm:flex-row">
-                      <Avatar name={app.helper.name} size="lg" />
+                      <ProfileTrigger user={app.helper} topicId={id} className="shrink-0">
+                        <Avatar name={app.helper.name} size="lg" />
+                      </ProfileTrigger>
                       <div className="min-w-0 flex-1">
-                        <p className="text-base font-semibold">{app.helper.name}</p>
+                        <ProfileTrigger user={app.helper} topicId={id}>
+                          <p className="text-base font-semibold">{app.helper.name}</p>
+                        </ProfileTrigger>
                         <div className="mt-1"><TrustPill score={app.helper.trustScore} label={app.helper.trustLabel} /></div>
                         <p className="mt-2 text-sm">{app.message}</p>
                         <p className="mt-2 text-xs text-kd-mute">{app.helper.studentsHelped} completed · applied {timeAgo(app.appliedAt)}</p>

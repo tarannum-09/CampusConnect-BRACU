@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
 import { isStudyOrCampusAdmin, stBtnGhost, stBtnSm, stCard, stChip, taka, timeAgo } from "../utils";
 import DisputeResolveForm from "./DisputeResolveForm";
+import ProfileTrigger from "./ProfileTrigger";
 import { Breadcrumb, CourseChip, Empty, ErrorBox, Notice, Spinner } from "./shared";
 import StudyTabs from "./StudyTabs";
 
 const RESOLUTION_LABELS = {
-  full_refund: "Full Refund",
-  partial_split: "Partial Split",
-  release: "Released to Helper",
+  full_refund: "Poster is right (Full Refund)",
+  partial_split: "Dissolved into X : Y %",
+  release: "Helper is right (Released to Helper)",
 };
 
 // Displays Open/Resolved disputes with admin resolution controls and evidence review.
@@ -90,7 +91,7 @@ export default function Disputes() {
                 <a href={`#/topics/${d.topic._id}`} className="text-base font-semibold text-indigo-700 hover:underline">{d.topic.title}</a>
               ) : <p className="text-base font-semibold">Disputed Topic</p>}
               <p className="mt-1 text-xs text-kd-mute">
-                Raised by <b>{d.raisedBy?.name || "User"}</b> against <b>{d.againstUser?.name || "User"}</b>
+                Raised by <ProfileTrigger user={d.raisedBy} topicId={d.topic?._id}><b>{d.raisedBy?.name || "User"}</b></ProfileTrigger> against <ProfileTrigger user={d.againstUser} topicId={d.topic?._id}><b>{d.againstUser?.name || "User"}</b></ProfileTrigger>
                 {d.escrow?.tranId && ` · SSLCOMMERZ ${d.escrow.tranId}`}
               </p>
             </div>

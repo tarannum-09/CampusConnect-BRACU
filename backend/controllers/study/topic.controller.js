@@ -2,6 +2,7 @@
 import { ALL_STATUSES, CATEGORIES, REQUEST_TYPES, URGENCIES } from "../../config/study/constants.js";
 import { StAnswer } from "../../models/study/answer.model.js";
 import { StApplication } from "../../models/study/application.model.js";
+import { StAvailability } from "../../models/study/availability.model.js";
 import { StDispute } from "../../models/study/dispute.model.js";
 import { StEscrow } from "../../models/study/escrow.model.js";
 import { StProfile } from "../../models/study/profile.model.js";
@@ -62,7 +63,7 @@ export async function createTopic(req, res) {
 
 // GET /api/study/topics - browses, searches, filters, and paginates Study topics.
 export async function getTopics(req, res) {
-  const { q, course, category, tag, type, status, sort = "newest" } = req.query;
+  const { q, course, category, tag, type, status, consultation, sort = "newest" } = req.query;
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
   const filter = {};
@@ -76,6 +77,11 @@ export async function getTopics(req, res) {
     if (allowed.length) filter.status = { $in: allowed };
   }
 
+  const availableIds = await StAvailability.distinct("helper", { active: true });
+  const availableSet = new Set(availableIds.map(String));
+  if (consultation === "available" || consultation === "true") {
+    filter.$or = [{ claimedBy: { $in: availableIds } }, { selectedHelpers: { $in: availableIds } }, { author: { $in: availableIds }, anonymous: false }];
+  }
   const sorts = { newest: { createdAt: -1 }, oldest: { createdAt: 1 }, most_answers: { answersCount: -1, createdAt: -1 }, relevance: q ? { score: { $meta: "textScore" } } : { createdAt: -1 } };
   const [total, topics, viewerProfile] = await Promise.all([
     StTopic.countDocuments(filter),
@@ -83,7 +89,11 @@ export async function getTopics(req, res) {
     getOrCreateProfile(req.user.id),
   ]);
   const profileMap = await getProfileMap(topics.flatMap((t) => [t.author, t.claimedBy]));
-  res.json({ total, page, pages: Math.ceil(total / limit), topics: topics.map((t) => serializeTopic(t, req.user, profileMap, viewerProfile)) });
+  const items = topics.map((t) => ({
+    ...serializeTopic(t, req.user, profileMap, viewerProfile),
+    hasConsultationMeeting: [!t.anonymous && t.author?._id, t.claimedBy?._id, ...(t.selectedHelpers || [])].some((id) => id && availableSet.has(String(id))),
+  }));
+  res.json({ total, page, pages: Math.ceil(total / limit), topics: items });
 }
 
 // GET /api/study/topics/:id - returns one topic with author, helper, quote, and scoped escrow/dispute details.

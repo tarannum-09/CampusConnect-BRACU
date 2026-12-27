@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
 import { idOf, stBtnGhost, stCard, stChip, userIdOf } from "../utils";
 import ConsultationModal from "./ConsultationModal";
+import ProfileTrigger from "./ProfileTrigger";
 import { Avatar, Notice, TrustBar, TrustPill } from "./shared";
 
 // Renders a sidebar card with a selected helper's trust score breakdown and consultation action.
@@ -20,12 +21,14 @@ export default function HelperCard({ helper, claimed, topicId }) {
   return (
     <div className={`${stCard} p-5`}>
       <span className={`${stChip} bg-emerald-50 text-emerald-700`}>{claimed ? "Helper · helping now" : "Helper"}</span>
-      <div className="mt-3 flex items-center gap-3">
-        <Avatar name={helper.name} size="lg" />
-        <div>
-          <p className="font-semibold">{helper.name}</p>
-          <p className="text-xs text-kd-mute">{helper.department || "CSE"} · BRAC University</p>
-        </div>
+      <div className="mt-3">
+        <ProfileTrigger user={helper} topicId={topicId} className="gap-3">
+          <Avatar name={helper.name} size="lg" />
+          <div>
+            <p className="font-semibold">{helper.name}</p>
+            <p className="text-xs text-kd-mute">{helper.department || "CSE"} · BRAC University</p>
+          </div>
+        </ProfileTrigger>
       </div>
       <div className="mt-4 flex items-baseline gap-1.5">
         <span className="text-4xl font-bold text-emerald-600 tabular-nums">{helper.trustScore}</span>

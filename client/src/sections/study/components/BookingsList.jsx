@@ -3,6 +3,7 @@ import { useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
 import { idOf, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, stInput, userIdOf } from "../utils";
 import { Empty, ErrorBox } from "./shared";
+import ProfileTrigger from "./ProfileTrigger";
 
 const STATUS_STYLES = {
   Booked: "bg-emerald-50 text-emerald-700",
@@ -76,7 +77,7 @@ export default function BookingsList({ bookings, onChanged }) {
               </div>
               <span className="text-xs font-medium">{new Date(b.startAt).toLocaleString()}</span>
             </div>
-            <p className="text-sm">With <b>{peer?.name || "User"}</b> · ends {new Date(b.endAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+            <p className="text-sm">With <ProfileTrigger user={peer}><b>{peer?.name || "User"}</b></ProfileTrigger> · ends {new Date(b.endAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
             {b.meetingLink && active && (
               <a href={b.meetingLink} target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-indigo-700 hover:underline">
                 Join Google Meet →

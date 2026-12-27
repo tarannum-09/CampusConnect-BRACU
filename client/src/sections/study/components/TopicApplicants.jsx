@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { studyApi } from "../api";
 import { stBtnPrimary, stBtnSm, stCard, stChip, timeAgo } from "../utils";
 import { Avatar, ErrorBox, TrustPill } from "./shared";
+import ProfileTrigger from "./ProfileTrigger";
 
 // Renders the inline applicants list on TopicDetail for the topic poster.
 export default function TopicApplicants({ topicId, hasAccepted, onAccepted }) {
@@ -65,10 +66,14 @@ export default function TopicApplicants({ topicId, hasAccepted, onAccepted }) {
         {applicants.map((app) => (
           <li key={app.applicationId} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
-              <Avatar name={app.helper.name} size="md" />
+              <ProfileTrigger user={app.helper} topicId={topicId} className="shrink-0">
+                <Avatar name={app.helper.name} size="md" />
+              </ProfileTrigger>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{app.helper.name}</span>
+                  <ProfileTrigger user={app.helper} topicId={topicId}>
+                    <span className="font-semibold">{app.helper.name}</span>
+                  </ProfileTrigger>
                   <TrustPill score={app.helper.trustScore} label={app.helper.trustLabel} />
                 </div>
                 <p className="mt-1 text-sm text-gray-700">{app.message}</p>

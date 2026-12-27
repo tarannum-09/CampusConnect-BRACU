@@ -42,7 +42,7 @@ export default function TopicDetailsFields({ form, setForm, setField, customCour
         </div>
       </div>
 
-      <label className="mt-4 block text-sm font-medium" htmlFor="st-tags">Tags (comma separated)</label>
+      <label className="mt-4 block text-sm font-medium" htmlFor="st-tags">Extra topic keywords (optional, comma separated)</label>
       <input id="st-tags" value={form.tags} onChange={(e) => setField("tags")(e.target.value)} placeholder="dijkstra, dp, graphs" className={`${stInput} mt-1.5`} />
 
       <p className="mt-4 text-sm font-medium">Urgency</p>

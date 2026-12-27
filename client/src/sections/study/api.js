@@ -124,6 +124,7 @@ export const studyApi = {
   rateExchange: (topicId, body) => request("POST", `/topics/${topicId}/ratings`, { body }),
   topicRatings: (topicId) => request("GET", `/topics/${topicId}/ratings`),
   trust: (userId) => request("GET", `/users/${userId}/trust`),
+  userRatings: (userId) => request("GET", `/users/${userId}/ratings`),
 
   resources: (params) => request("GET", "/resources", { params }),
   addResource: (body) => request("POST", "/resources", { body }),

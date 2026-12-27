@@ -3,9 +3,10 @@ import { useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
 import { idOf, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, stInput, timeAgo, userIdOf } from "../utils";
 import { Avatar, ErrorBox, TrustPill } from "./shared";
+import ProfileTrigger from "./ProfileTrigger";
 
 // Displays a single answer card and handles upvote, edit, delete, and best-answer actions.
-export default function AnswerItem({ answer, topicStatus, isPaid = false, isTopicOwner, onChanged }) {
+export default function AnswerItem({ answer, topicId, topicStatus, isPaid = false, isTopicOwner, onChanged }) {
   const { user } = getStudyAuth();
   const isAuthor = idOf(answer.author) === userIdOf(user);
   const canMarkBest = isTopicOwner && ["Open", "In progress"].includes(topicStatus) && !isPaid;
@@ -51,8 +52,10 @@ export default function AnswerItem({ answer, topicStatus, isPaid = false, isTopi
     <article className={`${stCard} p-4 sm:p-5 ${answer.isBest ? "border-violet-300 ring-1 ring-violet-200" : ""}`}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {answer.isBest && <span className={`${stChip} bg-violet-50 text-violet-700`}>Best answer</span>}
-        <Avatar name={answer.author?.name} />
-        <span className="font-semibold">{answer.author?.name}</span>
+        <ProfileTrigger user={answer.author} topicId={topicId}>
+          <Avatar name={answer.author?.name} />
+          <span className="font-semibold">{answer.author?.name}</span>
+        </ProfileTrigger>
         <TrustPill score={answer.author?.trustScore} label={answer.author?.trustLabel} />
         <span className="text-xs text-kd-mute">{timeAgo(answer.createdAt)}</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">

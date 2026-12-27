@@ -353,7 +353,7 @@ Packages added: none.
 |---|---|
 | Courses, categories, urgencies, statuses, trust labels | `backend/config/study/constants.js`, `client/src/sections/study/utils.js` |
 | Dedicated Study SSLCOMMERZ settings | `backend/config/study/payment-settings.js` |
-| Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseSearchBar.jsx`, `components/BrowseFilters.jsx`, `components/TopicPreviewCard.jsx`, `components/TopicSidebar.jsx` |
+| Topic schema, validation, browsing, anonymity | `models/topic.model.js`, `controllers/topic.controller.js`, `utils/serialize.js`, `components/Browse.jsx`, `components/BrowseSearchBar.jsx`, `components/BrowseFilters.jsx`, `components/ConsultationFilterPanel.jsx`, `components/TopicPreviewCard.jsx`, `components/TopicSidebar.jsx` |
 | Similar resolved suggestions, bookmarks, resolved library | `controllers/topic-library.controller.js`, `components/SimilarSuggestions.jsx`, `components/PostTopic.jsx`, `components/TopicDetailsFields.jsx`, `components/ResolvedLibrary.jsx` |
 | Curated notes and past questions | `models/resource.model.js`, `controllers/resource.controller.js`, `routes/resource.routes.js`, `components/Resources.jsx` |
 | Claims, applications, answers, upvotes, best answer | `controllers/application.controller.js`, `controllers/answer.controller.js`, `controllers/answer-actions.controller.js`, `components/TopicApplicants.jsx`, `components/AnswerForm.jsx`, `components/AnswerItem.jsx`, `components/Applicants.jsx` |
@@ -366,7 +366,7 @@ Packages added: none.
 | Availability, slot booking & Google Calendar | `models/availability.model.js`, `models/booking.model.js`, `utils/booking-slots.js`, `utils/google-calendar.js`, `controllers/availability.controller.js`, `controllers/booking.controller.js`, `routes/availability.routes.js`, `routes/booking.routes.js`, `components/AvailabilityEditor.jsx`, `components/SlotBookingModal.jsx`, `components/BookingsList.jsx`, `components/BookingSessions.jsx` |
 | In-app & SMS notifications, reminders & delivery log | `models/notification.model.js`, `models/notification-log.model.js`, `models/profile.model.js`, `utils/notify.js`, `utils/reminders.js`, `controllers/notification.controller.js`, `routes/notification.routes.js`, `components/Notifications.jsx`, `components/NotificationPrefs.jsx`, `components/NotificationLogs.jsx`, `components/StudyTabs.jsx` |
 | Posting & answer rate limiting | `utils/rate-limit.js`, `routes/topic.routes.js` |
-| Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx` |
+| Trust score formula and mutual ratings | `utils/trust.js`, `controllers/rating.controller.js`, `controllers/user.controller.js`, `components/RatingPanel.jsx`, `components/MyTrustCard.jsx`, `components/HelperCard.jsx`, `components/ProfileTrigger.jsx`, `components/UserProfileModal.jsx` |
 | Study profile stats and bookmarks | `models/profile.model.js`, `utils/profile.js` |
 | Study API calls, Postman, and section mounts | `client/src/sections/study/api.js`, `backend/routes/study/index.js`, `backend/server.js`, `client/src/sections/study/index.jsx`, `client/src/App.jsx`, `docs/study/postman/study.postman_collection.json` |
 
@@ -381,6 +381,7 @@ Packages added: none.
 
 ### Changelog (newest first)
 ```text
+2026-12-26 | Talha | Made Study browse & resolved filters collapsible dropdowns, unified Tag with course code (removed duplicate filters), added separate Consultation Meeting filter dropdown (`consultation=available`), added clickable `ProfileTrigger`/`UserProfileModal` (trust rating, reviews & consultation/booking actions), and updated dispute resolution UI to 3 explicit options (`Helper is right`, `Poster is right`, `Dissolve into X : Y %`)
 2026-12-22 | merged_project | Scoped `canViewPrivateTopicMeta` to Study/Campus admins (plus moderators) and added direct admin `Review & Resolve` links on open dispute banners (`DisputeForm.jsx`) and Study Sales (`CampusAdminSales.jsx`)
 2026-12-22 | merged_project | Locked Paid topic answers until escrow is funded and the helper marks work Delivered (`getAnswerVisibility` in `answer.controller.js`, locked banner in `TopicDetail.jsx`, upvote guard in `answer-actions.controller.js`, and unit tests); accepted helper can still draft answers before funding
 2026-12-22 | merged_project | Fixed Study transaction bugs: wired 72h auto-confirm interval in `server.js`, scoped commission & dispute admin checks to Study/Campus admin, reconciled `partial_split` totals & table columns in Admin Sales, guarded `markBestAnswer` on Paid escrow states, and allowed Study section admins to open `/campus-admin?view=sales&section=study`

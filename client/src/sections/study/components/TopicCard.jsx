@@ -2,6 +2,7 @@
 import { getStudyAuth } from "../api";
 import { isOwner, isSelectedHelper, shortName, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, timeAgo } from "../utils";
 import { Avatar, CourseChip, StatusPill, TypePill, UrgencyTag } from "./shared";
+import ProfileTrigger from "./ProfileTrigger";
 
 // Displays a summary card for one topic with bookmark, apply, and answer actions.
 export default function TopicCard({ topic, onBookmark, onApply }) {
@@ -23,6 +24,7 @@ export default function TopicCard({ topic, onBookmark, onApply }) {
           <TypePill type={topic.requestType} budget={topic.budget} agreedPrice={topic.agreedPrice} />
           <StatusPill status={topic.status} />
           {topic.category && <span className={`${stChip} bg-neutral-100 text-kd-mute`}>{topic.category}</span>}
+          {topic.hasConsultationMeeting && <span className={`${stChip} bg-emerald-50 text-emerald-700`}>Meeting available</span>}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-3">
           <span className="hidden sm:inline"><UrgencyTag urgency={topic.urgency} /></span>
@@ -52,8 +54,10 @@ export default function TopicCard({ topic, onBookmark, onApply }) {
 
       <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-dashed border-kd-line pt-3 text-sm">
         <span className="flex items-center gap-2">
-          <Avatar name={authorName} />
-          <span className="font-medium">{mine ? "You" : authorName}</span>
+          <ProfileTrigger user={topic.author} topicId={topic._id}>
+            <Avatar name={authorName} />
+            <span className="font-medium">{mine ? "You" : authorName}</span>
+          </ProfileTrigger>
           {topic.anonymous && <span className={`${stChip} border border-kd-line bg-white text-kd-mute`}>Anonymous</span>}
         </span>
         <span className="text-xs text-kd-mute">{timeAgo(topic.createdAt)}</span>
@@ -61,10 +65,10 @@ export default function TopicCard({ topic, onBookmark, onApply }) {
 
         <div className="ml-auto flex items-center gap-2">
           {helping && (
-            <span className="flex items-center gap-1.5 text-xs text-kd-mute">
+            <ProfileTrigger user={topic.claimedBy} topicId={topic._id} className="gap-1.5 text-xs text-kd-mute">
               <Avatar name={topic.claimedBy.name} size="xs" />
-              <b className="text-kd-ink">{shortName(topic.claimedBy.name)}</b> is helping
-            </span>
+              <span><b className="text-kd-ink">{shortName(topic.claimedBy.name)}</b> is helping</span>
+            </ProfileTrigger>
           )}
           {mine && !isPaid && active && (
             <a href={`#/topics/${topic._id}/applicants`} className={`${stBtnGhost} ${stBtnSm}`}>Applicants</a>

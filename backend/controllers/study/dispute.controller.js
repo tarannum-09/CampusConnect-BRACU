@@ -120,7 +120,9 @@ export async function resolveDispute(req, res) {
   try {
     const result = await resolveDisputeById(req.params.id, req.user.id, data);
     const { settlement, escrow } = result;
-    const label = settlement.resolution.replace("_", " ");
+    let label = `Split ${settlement.seekerPercent}% : ${settlement.helperPercent}%`;
+    if (settlement.resolution === "release") label = "Helper is right";
+    if (settlement.resolution === "full_refund") label = "Poster is right";
     await Promise.all([
       safeNotify({ userId: escrow.seeker, type: settlement.refundAmount > 0 ? "payment" : "dispute", title: "Dispute resolved", message: `Outcome: ${label}. Refund: ৳${settlement.refundAmount || 0}.`, link: "#/wallet" }),
       safeNotify({ userId: escrow.helper, type: settlement.helperAmount > 0 ? "payment" : "dispute", title: "Dispute resolved", message: `Outcome: ${label}. Released: ৳${settlement.helperAmount || 0}.`, link: "#/wallet" }),

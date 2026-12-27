@@ -1,10 +1,11 @@
-// This screen renders the Study Section topic browse, search, filters, bookmarks, and my-topics views.
+// This screen renders the Study Section topic browse, collapsible dropdown filters, bookmarks, and my-topics views.
 import { useEffect, useState } from "react";
 import { studyApi } from "../api";
 import { STATUSES, splitList, stBtnGhost, stBtnSm, stChip, studyHref } from "../utils";
 import ApplyModal from "./ApplyModal";
 import BrowseFilters from "./BrowseFilters";
 import BrowseSearchBar from "./BrowseSearchBar";
+import ConsultationFilterPanel from "./ConsultationFilterPanel";
 import MyTrustCard from "./MyTrustCard";
 import PostCta from "./PostCta";
 import { Breadcrumb, Empty, ErrorBox, Notice, Spinner } from "./shared";
@@ -21,10 +22,10 @@ const TAB_INFO = {
 function fetchTabTopics(tab, params) {
   if (tab === "bookmarks") return studyApi.bookmarks().then((r) => ({ topics: r.bookmarks, total: r.total, pages: 1 }));
   if (tab === "mine") return studyApi.myTopics({ status: params.statuses }).then((r) => ({ topics: r.topics, total: r.total, pages: 1 }));
-  return studyApi.topics({ q: params.q, type: params.type, status: params.statuses, course: params.courses, category: params.categories, tag: params.tag, sort: params.sort, page: params.page, limit: 10 });
+  return studyApi.topics({ q: params.q, type: params.type, status: params.statuses, course: params.courses, category: params.categories, tag: params.tag, consultation: params.consultation, sort: params.sort, page: params.page, limit: 10 });
 }
 
-// Displays Study Section topics with search, filter sidebar, tabs, and pagination.
+// Displays Study Section topics with collapsible filter and consultation meeting dropdowns.
 export default function Browse({ query }) {
   const tab = TAB_INFO[query.get("tab")] ? query.get("tab") : "all";
   const q = query.get("q") || "";
@@ -33,6 +34,7 @@ export default function Browse({ query }) {
   const courses = splitList(query.get("course"));
   const categories = splitList(query.get("category"));
   const tag = query.get("tag") || "";
+  const consultation = query.get("consultation") || "";
   const sort = query.get("sort") || "newest";
   const page = Math.max(1, Number(query.get("page")) || 1);
 
@@ -43,7 +45,7 @@ export default function Browse({ query }) {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [applyTo, setApplyTo] = useState(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => { setSearch(q); }, [q]);
@@ -71,10 +73,10 @@ export default function Browse({ query }) {
     let live = true;
     setLoading(true);
     setError(null);
-    fetchTabTopics(tab, { q, type, statuses, courses, categories, tag, sort, page })
+    fetchTabTopics(tab, { q, type, statuses, courses, categories, tag, consultation, sort, page })
       .then((r) => { if (live) setData(r); }).catch((e) => { if (live) setError(e); }).finally(() => { if (live) setLoading(false); });
     if (tab === "all") {
-      Promise.all(STATUSES.map((s) => studyApi.topics({ q, type, course: courses, category: categories, tag, status: s, limit: 1 }).then((r) => [s, r.total])))
+      Promise.all(STATUSES.map((s) => studyApi.topics({ q, type, course: courses, category: categories, tag, consultation, status: s, limit: 1 }).then((r) => [s, r.total])))
         .then((pairs) => { if (live) setStatusCounts(Object.fromEntries(pairs)); }).catch(() => {});
     }
     return () => { live = false; };
@@ -93,14 +95,10 @@ export default function Browse({ query }) {
     } catch (err) { setError(err); }
   }
 
-  const activeChips = [
-    ...statuses.map((s) => ({ label: s, remove: () => update({ status: statuses.filter((x) => x !== s) }) })),
-    ...categories.map((c) => ({ label: c, remove: () => update({ category: categories.filter((x) => x !== c) }) })),
-    ...courses.map((c) => ({ label: c, remove: () => update({ course: courses.filter((x) => x !== c) }) })),
-    ...(type ? [{ label: type, remove: () => update({ type: "" }) }] : []),
-    ...(tag ? [{ label: `#${tag}`, remove: () => update({ tag: "" }) }] : []),
-  ];
+  const filterCount = (type ? 1 : 0) + statuses.length + categories.length + courses.length + (tag ? 1 : 0);
+  const meetingCount = consultation ? 1 : 0;
   const info = TAB_INFO[tab];
+  const toggleMenu = (name) => setOpenDropdown((cur) => (cur === name ? "" : name));
 
   return (
     <div>
@@ -108,26 +106,43 @@ export default function Browse({ query }) {
       <h1 className="text-3xl font-bold tracking-tight">{info.title}</h1>
       <p className="mt-1 text-sm text-kd-mute">{info.sub}</p>
 
-      <div className={`mt-6 grid gap-6 ${tab === "all" ? "lg:grid-cols-[250px_minmax(0,1fr)_280px]" : "lg:grid-cols-[minmax(0,1fr)_280px]"}`}>
-        {tab === "all" && (
-          <aside>
-            <button type="button" onClick={() => setFiltersOpen((o) => !o)} className={`${stBtnGhost} w-full lg:hidden`}>
-              {filtersOpen ? "Hide filters" : "Show filters"} {activeChips.length > 0 && <span className={`${stChip} bg-indigo-600 text-white`}>{activeChips.length}</span>}
-            </button>
-            <div className={`${filtersOpen ? "mt-3 block" : "hidden"} lg:mt-0 lg:block`}>
-              <BrowseFilters type={type} statuses={statuses} courses={courses} categories={categories} tag={tag} statusCounts={statusCounts} onUpdate={update} />
-            </div>
-          </aside>
-        )}
-
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section className="min-w-0">
           <StudyTabs active={tab} refreshKey={refreshKey} />
-          {tab === "all" && <BrowseSearchBar search={search} onSearchChange={setSearch} sort={sort} q={q} activeChips={activeChips} loading={loading} shown={data.topics.length} total={data.total} onSortChange={(v) => update({ sort: v })} />}
+          {tab === "all" && (
+            <>
+              <BrowseSearchBar search={search} onSearchChange={setSearch} sort={sort} q={q} loading={loading} shown={data.topics.length} total={data.total} onSortChange={(v) => update({ sort: v })} />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={() => toggleMenu("filters")} aria-expanded={openDropdown === "filters"} className={`${stBtnGhost} ${stBtnSm} ${openDropdown === "filters" ? "border-indigo-600 bg-indigo-50 text-indigo-700" : ""}`}>
+                  Filters {filterCount > 0 && <span className={`${stChip} bg-indigo-600 text-white`}>{filterCount}</span>}
+                  <span aria-hidden="true">{openDropdown === "filters" ? "▴" : "▾"}</span>
+                </button>
+                <button type="button" onClick={() => toggleMenu("meeting")} aria-expanded={openDropdown === "meeting"} className={`${stBtnGhost} ${stBtnSm} ${openDropdown === "meeting" ? "border-indigo-600 bg-indigo-50 text-indigo-700" : ""}`}>
+                  Consultation meeting {meetingCount > 0 && <span className={`${stChip} bg-emerald-600 text-white`}>{meetingCount}</span>}
+                  <span aria-hidden="true">{openDropdown === "meeting" ? "▴" : "▾"}</span>
+                </button>
+              </div>
+              {openDropdown === "filters" && (
+                <div className="mt-3">
+                  <BrowseFilters type={type} statuses={statuses} courses={courses} categories={categories} statusCounts={statusCounts} onUpdate={update} />
+                </div>
+              )}
+              {openDropdown === "meeting" && (
+                <div className="mt-3">
+                  <ConsultationFilterPanel consultation={consultation} onUpdate={update} />
+                </div>
+              )}
+            </>
+          )}
           {notice && <Notice className="mt-4">{notice} <button type="button" onClick={() => setNotice(null)} className="ml-1 font-semibold underline">Dismiss</button></Notice>}
           <ErrorBox error={error} className="mt-4" />
           <div className="mt-4 space-y-4">
             {loading && <Spinner />}
-            {!loading && data.topics.length === 0 && <Empty title="No topics found">{activeChips.length > 0 || q ? "Try clearing a filter." : "Post the first topic."}</Empty>}
+            {!loading && data.topics.length === 0 && (
+              <Empty title="No topics found">
+                {filterCount > 0 || meetingCount > 0 || q ? "Try clearing a filter." : "Post the first topic."}
+              </Empty>
+            )}
             {!loading && data.topics.map((t) => <TopicCard key={t._id} topic={t} onBookmark={onBookmark} onApply={setApplyTo} />)}
           </div>
           {tab === "all" && data.pages > 1 && (

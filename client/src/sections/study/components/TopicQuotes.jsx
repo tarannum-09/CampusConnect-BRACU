@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { studyApi } from "../api";
 import { stBtnPrimary, stBtnSm, stCard, stChip, taka, timeAgo } from "../utils";
 import { Avatar, ErrorBox, TrustPill } from "./shared";
+import ProfileTrigger from "./ProfileTrigger";
 
 const QUOTE_CHIP = {
   Pending: "bg-amber-50 text-amber-800",
@@ -76,13 +77,13 @@ export default function TopicQuotes({ topicId, topicStatus, onAccepted }) {
               {quotes.map((q) => (
                 <tr key={q.quoteId} className="align-top">
                   <td className="py-3 pr-3">
-                    <div className="flex items-center gap-2">
+                    <ProfileTrigger user={q.helper} topicId={topicId}>
                       <Avatar name={q.helper.name} size="sm" />
                       <div>
                         <p className="font-semibold">{q.helper.name}</p>
                         <p className="text-xs text-kd-mute">{q.helper.department} · {timeAgo(q.createdAt)}</p>
                       </div>
-                    </div>
+                    </ProfileTrigger>
                   </td>
                   <td className="py-3 pr-3">
                     <TrustPill score={q.helper.trustScore} label={q.helper.trustLabel} />

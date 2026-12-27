@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getStudyAuth, studyApi } from "../api";
 import { idOf, stBtnGhost, stBtnPrimary, stBtnSm, stCard, stChip, timeAgo, userIdOf } from "../utils";
 import ConsultationChat from "./ConsultationChat";
+import ProfileTrigger from "./ProfileTrigger";
 import SlotBookingModal from "./SlotBookingModal";
 import { Breadcrumb, CourseChip, Empty, ErrorBox, Notice, Spinner } from "./shared";
 import StudyTabs from "./StudyTabs";
@@ -91,7 +92,11 @@ export default function Consultations() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className={`${stChip} ${STATUS_STYLES[c.status] || STATUS_STYLES.Closed}`}>{c.status}</span>
-                    <span className="text-xs text-kd-mute">{isHelper ? "From" : "To"} <b>{peer?.name || "User"}</b></span>
+                    <span className="text-xs text-kd-mute">{isHelper ? "From" : "To"}{" "}
+                      <ProfileTrigger user={peer} topicId={c.topic?._id}>
+                        <b>{peer?.name || "User"}</b>
+                      </ProfileTrigger>
+                    </span>
                   </div>
                   <span className="text-xs text-kd-mute">{timeAgo(c.createdAt)}</span>
                 </div>

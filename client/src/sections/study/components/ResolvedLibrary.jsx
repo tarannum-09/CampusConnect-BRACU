@@ -1,33 +1,21 @@
-// This screen displays resolved Study Section topics and accepted best-answer summaries.
+// This screen displays resolved Study Section topics with a collapsible course-code tag filter.
 import { useEffect, useState } from "react";
 import { studyApi } from "../api";
-import { COURSES, stCard, stChip, timeAgo } from "../utils";
+import { COURSES, stBtnGhost, stBtnSm, stCard, stChip, timeAgo } from "../utils";
 import MyTrustCard from "./MyTrustCard";
 import PostCta from "./PostCta";
+import ProfileTrigger from "./ProfileTrigger";
 import { Avatar, Breadcrumb, CourseChip, Empty, ErrorBox, Spinner, StatusPill, TrustPill } from "./shared";
 import StudyTabs from "./StudyTabs";
-
-// Renders a filter select control for ResolvedLibrary.
-function FilterSelect({ label, value, onChange, options }) {
-  return (
-    <label className="flex items-center gap-1 rounded-xl border border-kd-line bg-white px-3 text-sm">
-      <span className="text-kd-mute">{label}:</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-w-0 flex-1 bg-transparent py-2.5 font-semibold outline-none">
-        {options.map(([val, text]) => <option key={val} value={val}>{text}</option>)}
-      </select>
-    </label>
-  );
-}
 
 // Lists resolved Study topics sorted by upvotes or recency.
 export default function ResolvedLibrary() {
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [course, setCourse] = useState("");
-  const [tag, setTag] = useState("");
   const [sort, setSort] = useState("upvotes");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [topics, setTopics] = useState([]);
-  const [allTags, setAllTags] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -38,18 +26,14 @@ export default function ResolvedLibrary() {
   }, [q]);
 
   useEffect(() => {
-    studyApi.resolved({}).then((res) => setAllTags([...new Set(res.topics.flatMap((t) => t.tags || []))].sort())).catch(() => {});
-  }, []);
-
-  useEffect(() => {
     let live = true;
     setLoading(true);
-    studyApi.resolved({ q: debouncedQ, course, tag, sort })
+    studyApi.resolved({ q: debouncedQ, course, sort })
       .then((res) => { if (live) { setTopics(res.topics); setError(null); } })
       .catch((err) => { if (live) setError(err); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [debouncedQ, course, tag, sort]);
+  }, [debouncedQ, course, sort]);
 
   // Toggles bookmark state on a resolved library card.
   async function onBookmark(topic) {
@@ -70,20 +54,49 @@ export default function ResolvedLibrary() {
 
       <div className="mt-6"><StudyTabs active="resolved" refreshKey={refreshKey} /></div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_170px_170px_190px]">
-        <label className="flex items-center gap-2.5 rounded-xl border border-kd-line bg-white px-3.5 py-2.5 focus-within:border-indigo-600 sm:col-span-2 lg:col-span-1">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="flex flex-1 items-center gap-2.5 rounded-xl border border-kd-line bg-white px-3.5 py-2.5 focus-within:border-indigo-600">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search resolved answers…" className="w-full bg-transparent text-sm outline-none" />
         </label>
-        <FilterSelect label="Course" value={course} onChange={setCourse} options={[["", "All"], ...COURSES.map((c) => [c.code, c.code])]} />
-        <FilterSelect label="Tag" value={tag} onChange={setTag} options={[["", "Any"], ...allTags.map((t) => [t, t])]} />
-        <FilterSelect label="Sort" value={sort} onChange={setSort} options={[["upvotes", "Most upvoted"], ["recent", "Recently resolved"]]} />
+        <label className="flex items-center gap-1 rounded-xl border border-kd-line bg-white px-3 text-sm">
+          <span className="text-kd-mute">Sort:</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value)} className="bg-transparent py-2.5 font-semibold outline-none">
+            <option value="upvotes">Most upvoted</option>
+            <option value="recent">Recently resolved</option>
+          </select>
+        </label>
+        <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} className={`${stBtnGhost} ${stBtnSm} ${filtersOpen ? "border-indigo-600 bg-indigo-50 text-indigo-700" : ""}`}>
+          Filters {course && <span className={`${stChip} bg-indigo-600 text-white`}>1</span>}
+          <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
+        </button>
       </div>
+
+      {filtersOpen && (
+        <div className={`${stCard} mt-3 p-4`}>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-kd-mute">Tag (Course code)</p>
+            {course && <button type="button" onClick={() => setCourse("")} className="text-xs font-medium text-indigo-600 hover:underline">Clear</button>}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {["", ...COURSES.map((c) => c.code)].map((code) => (
+              <button
+                key={code || "all"}
+                type="button"
+                onClick={() => setCourse(code)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${course === code ? "border-indigo-600 bg-indigo-600 text-white" : "border-kd-line bg-white hover:bg-neutral-50"}`}
+              >
+                {code ? `#${code}` : "All courses"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0 space-y-4">
           <ErrorBox error={error} />
           {loading && <Spinner />}
-          {!loading && topics.length === 0 && <Empty title="No resolved topics match">Try another keyword, course or tag.</Empty>}
+          {!loading && topics.length === 0 && <Empty title="No resolved topics match">Try another keyword or course code.</Empty>}
           {!loading && topics.map((topic) => (
             <article key={topic._id} className={`${stCard} p-4 sm:p-5`}>
               <div className="flex items-start gap-2">
@@ -97,8 +110,10 @@ export default function ResolvedLibrary() {
                 <div className="mt-3 rounded-xl border-l-4 border-violet-500 bg-violet-50/70 p-3.5">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className={`${stChip} bg-white text-violet-700`}>Best answer</span>
-                    <Avatar name={topic.bestAnswer.author?.name} size="xs" />
-                    <span className="font-semibold">{topic.bestAnswer.author?.name}</span>
+                    <ProfileTrigger user={topic.bestAnswer.author} topicId={topic._id}>
+                      <Avatar name={topic.bestAnswer.author?.name} size="xs" />
+                      <span className="font-semibold">{topic.bestAnswer.author?.name}</span>
+                    </ProfileTrigger>
                     <TrustPill score={topic.bestAnswer.author?.trustScore} label={topic.bestAnswer.author?.trustLabel} />
                     <span className="ml-auto text-xs text-kd-mute">👍 {topic.bestAnswer.upvotes}</span>
                   </div>

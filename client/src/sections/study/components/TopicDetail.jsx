@@ -6,6 +6,7 @@ import AnswerForm from "./AnswerForm";
 import AnswerItem from "./AnswerItem";
 import ApplyModal from "./ApplyModal";
 import EscrowPanel from "./EscrowPanel";
+import ProfileTrigger from "./ProfileTrigger";
 import QuoteForm from "./QuoteForm";
 import RatingPanel from "./RatingPanel";
 import { Avatar, Breadcrumb, CourseChip, Empty, ErrorBox, Notice, Spinner, StatusPill, TrustPill, TypePill, UrgencyTag } from "./shared";
@@ -95,7 +96,13 @@ export default function TopicDetail({ id, paymentResult }) {
             </div>
             <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight">{topic.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-              <span className="flex items-center gap-2"><Avatar name={topic.author?.name} /><span className="font-medium">{topic.author?.name || "Anonymous"}</span>{topic.author?.trustScore !== undefined && <TrustPill score={topic.author.trustScore} label={topic.author.trustLabel} />}</span>
+              <span className="flex items-center gap-2">
+                <ProfileTrigger user={topic.author} topicId={topic._id}>
+                  <Avatar name={topic.author?.name} />
+                  <span className="font-medium">{topic.author?.name || "Anonymous"}</span>
+                </ProfileTrigger>
+                {topic.author?.trustScore !== undefined && <TrustPill score={topic.author.trustScore} label={topic.author.trustLabel} />}
+              </span>
               <span className="text-xs text-kd-mute">{timeAgo(topic.createdAt)}</span><UrgencyTag urgency={topic.urgency} />
             </div>
             {topic.anonymous && <p className="mt-2 text-xs text-kd-mute">{topic.author?.visibility || "Posted anonymously"}</p>}
@@ -142,7 +149,7 @@ export default function TopicDetail({ id, paymentResult }) {
                   {isPaid && !mine ? "Submit a quote and get accepted to answer this paid topic." : "Be the first helper to answer."}
                 </Empty>
               )}
-              {!answersMeta.locked && answers.length > 0 && answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicStatus={topic.status} isPaid={isPaid} isTopicOwner={mine} onChanged={loadAll} />)}
+              {!answersMeta.locked && answers.length > 0 && answers.map((ans) => <AnswerItem key={ans._id} answer={ans} topicId={topic._id} topicStatus={topic.status} isPaid={isPaid} isTopicOwner={mine} onChanged={loadAll} />)}
             </div>
           </section>
 
